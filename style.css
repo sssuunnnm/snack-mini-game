@@ -941,3 +941,39 @@ header {
 .pvp-admin-row:last-child {
   border-bottom: none;
 }
+
+/* ============================
+   GAME TOGGLES (Admin v2)
+   ============================ */
+.game-toggles-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+.game-toggle-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.55rem 0.75rem;
+  border-radius: 10px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  transition: all 0.2s;
+}
+.game-toggle-item.on {
+  border-color: rgba(6, 214, 160, 0.3);
+  background: rgba(6, 214, 160, 0.05);
+}
+.game-toggle-item.off {
+  opacity: 0.65;
+}
+.game-toggle-label {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+.game-toggle-emoji {
+  font-size: 1.1rem;
+}

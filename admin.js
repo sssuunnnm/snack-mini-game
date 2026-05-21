@@ -59,6 +59,7 @@ function renderAdmin() {
     </div>` : `
     <div style="font-size:0.72rem;color:var(--text-muted)">🔴 온라인 0명</div>`}`;
 
+  renderGameToggles();
   renderAdminHJSection();
   renderAdminExchange();
   renderAdminSlotPanel();

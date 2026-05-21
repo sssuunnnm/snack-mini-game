@@ -9,7 +9,31 @@ function showPage(id) {
   window.scrollTo(0, 0);
 }
 
+// 탭 키 → 게임 토글 키 매핑 (매핑 없는 탭은 토글 체크 안 함)
+const TAB_TO_GAME_KEY = {
+  main: "snack",
+  holdjak: "holdjak",
+  slot: "slot",
+  pvp: "pvp",
+  roulette: "roulette",
+  horserace: "horserace",
+  lottery: "lottery",
+  stock: "stock",
+};
+
 function showTab(tab) {
+  // 게임 토글 OFF 시 진입 차단 (관리자 currentUser === null 은 통과)
+  const gameKey = TAB_TO_GAME_KEY[tab];
+  if (
+    gameKey &&
+    currentUser &&
+    typeof isGameOn === "function" &&
+    !isGameOn(gameKey)
+  ) {
+    toast("🛠 현재 운영 중단된 게임입니다", "error");
+    return;
+  }
+
   if (tab === "main") {
     showPage("main");
     renderMain();

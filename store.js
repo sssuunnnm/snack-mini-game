@@ -1,6 +1,18 @@
 // ============================
 //  DATA STORE
 // ============================
+// 기본 게임 토글 — 기존 게임은 ON, 미구현 게임은 OFF
+const DEFAULT_GAME_TOGGLES = {
+  snack: true,
+  holdjak: true,
+  slot: true,
+  pvp: true,
+  roulette: false,
+  horserace: false,
+  lottery: false,
+  stock: false,
+};
+
 let store = {
   bettingOpen: true,
   surveyQuestions: [],
@@ -18,7 +30,15 @@ let store = {
   pvp: {},
   jackpot: null,
   exchange: { startedAt: null, intervalMin: 10, rates: [100, 200, 500] },
+  gameToggles: { ...DEFAULT_GAME_TOGGLES },
 };
+
+// 게임 ON/OFF 조회 헬퍼 — store.gameToggles에 키가 없으면 기본값 사용
+function isGameOn(key) {
+  const t = store.gameToggles || {};
+  if (t[key] === undefined) return DEFAULT_GAME_TOGGLES[key] !== false;
+  return !!t[key];
+}
 
 let currentUser = null; // Firebase anonymous UID — DB 키
 let currentNick = null; // 표시용 닉네임
@@ -87,6 +107,7 @@ function startSync() {
       intervalMin: 10,
       rates: [100, 200, 500],
     };
+    store.gameToggles = { ...DEFAULT_GAME_TOGGLES, ...(val.gameToggles || {}) };
 
     if (store.holdjak.open && store.holdjak.openedAt) {
       if (!prevHjOpen) {
@@ -160,8 +181,11 @@ window.addEventListener("DOMContentLoaded", () => {
 
 function useFallback() {
   const saved = JSON.parse(localStorage.getItem("snackbet_store") || "null");
-  if (saved) store = saved;
-  else {
+  if (saved) {
+    store = saved;
+    // 기본 토글 채우기 (구버전 저장 데이터 호환)
+    store.gameToggles = { ...DEFAULT_GAME_TOGGLES, ...(saved.gameToggles || {}) };
+  } else {
     store = {
       bettingOpen: true,
       surveyQuestions: [
@@ -185,6 +209,7 @@ function useFallback() {
       pvp: {},
       jackpot: null,
       exchange: { startedAt: null, intervalMin: 10, rates: [100, 200, 500] },
+      gameToggles: { ...DEFAULT_GAME_TOGGLES },
     };
     localStorage.setItem("snackbet_store", JSON.stringify(store));
   }

@@ -230,6 +230,21 @@
         <div class="subtitle">간식 베팅 설정</div>
       </header>
       <div class="container pb-nav">
+        <div class="card admin-section">
+          <h3>🎮 게임 ON/OFF</h3>
+          <div
+            style="
+              font-size: 0.72rem;
+              color: var(--text-muted);
+              margin-bottom: 0.75rem;
+              line-height: 1.6;
+            "
+          >
+            OFF 시 해당 게임 탭 진입이 차단됩니다 (관리자는 항상 통과)
+          </div>
+          <div id="admin-game-toggles" class="game-toggles-grid"></div>
+        </div>
+
         <div class="card">
           <div class="toggle-wrap">
             <div>
@@ -707,6 +722,7 @@
     <script src="fortune.js"></script>
     <script src="betting.js"></script>
     <script src="admin.js"></script>
+    <script src="admin_v2.js"></script>
     <script src="holdjak.js"></script>
     <script src="slot.js"></script>
     <script src="exchange.js"></script>
