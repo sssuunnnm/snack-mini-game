@@ -55,6 +55,94 @@ async function setGameToggle(key, on) {
 }
 
 // ============================
+//  가입 초대코드
+// ============================
+function renderInviteCodeSection() {
+  const el = document.getElementById("admin-invite-panel");
+  if (!el) return;
+
+  const code = store.settings?.inviteCode || "";
+  const statusHtml = code
+    ? `<span style="color:var(--accent3);font-weight:800">● 활성</span> — 현재 코드:
+       <code style="background:var(--surface2);padding:0.15rem 0.45rem;border-radius:6px;
+         font-size:0.85rem;color:var(--accent2);letter-spacing:0.05em">${escHtml(code)}</code>`
+    : `<span style="color:var(--text-muted);font-weight:800">○ 비활성</span> — 코드 없음 (누구나 가입 가능)`;
+
+  el.innerHTML = `
+    <div style="font-size:0.78rem;margin-bottom:0.6rem;line-height:1.6">
+      ${statusHtml}
+    </div>
+    <div class="input-group">
+      <label>새 초대코드</label>
+      <input type="text" id="invite-code-input" placeholder="예: 2026snack"
+        maxlength="20" value="${escHtml(code)}" autocomplete="off">
+    </div>
+    <div style="display:flex;gap:0.4rem;flex-wrap:wrap">
+      <button class="btn btn-primary btn-sm" onclick="setInviteCode()">💾 코드 저장</button>
+      ${code ? `<button class="btn btn-danger btn-sm" onclick="clearInviteCode()">🗑️ 코드 해제</button>` : ""}
+    </div>
+    <div style="font-size:0.72rem;color:var(--text-muted);margin-top:0.6rem;line-height:1.6">
+      💡 신규 가입 시에만 코드 검증 (기존 유저는 영향 없음)<br>
+      트롤 의심 시 코드 변경 → 신규 가입 차단
+    </div>`;
+}
+
+async function setInviteCode() {
+  const input = document.getElementById("invite-code-input");
+  const code = (input?.value || "").trim();
+  if (!code) {
+    toast("코드를 입력하세요 (해제하려면 '코드 해제' 클릭)", "error");
+    return;
+  }
+  const prev = store.settings?.inviteCode || "";
+  if (code === prev) {
+    toast("기존 코드와 동일합니다", "");
+    return;
+  }
+
+  if (window._saveOverride) {
+    if (!store.settings) store.settings = {};
+    store.settings.inviteCode = code;
+    localStorage.setItem("snackbet_store", JSON.stringify(store));
+    toast(`🔐 초대코드 변경: ${code}`, "success");
+    await logAdminAction("invite_code_set", `초대코드 변경: ${prev || "(없음)"} → ${code}`);
+    renderInviteCodeSection();
+    return;
+  }
+
+  try {
+    await window._update(dbRef("store/settings"), { inviteCode: code });
+    toast(`🔐 초대코드 변경: ${code}`, "success");
+    await logAdminAction("invite_code_set", `초대코드 변경: ${prev || "(없음)"} → ${code}`);
+  } catch (e) {
+    toast("코드 저장 실패", "error");
+  }
+}
+
+async function clearInviteCode() {
+  if (!confirm("초대코드를 해제할까요?\n해제 시 누구나 가입할 수 있습니다.")) return;
+  const prev = store.settings?.inviteCode || "";
+
+  if (window._saveOverride) {
+    if (!store.settings) store.settings = {};
+    store.settings.inviteCode = "";
+    localStorage.setItem("snackbet_store", JSON.stringify(store));
+    toast("🔓 초대코드 해제됨", "success");
+    await logAdminAction("invite_code_clear", `초대코드 해제 (이전: ${prev})`);
+    renderInviteCodeSection();
+    return;
+  }
+
+  try {
+    await window._update(dbRef("store/settings"), { inviteCode: "" });
+    toast("🔓 초대코드 해제됨", "success");
+    await logAdminAction("invite_code_clear", `초대코드 해제 (이전: ${prev})`);
+  } catch (e) {
+    toast("코드 해제 실패", "error");
+  }
+}
+
+// ============================
 //  공지 발송
 // ============================
 function renderNoticeSection() {
@@ -372,6 +460,8 @@ const ACTION_LABELS = {
   notice_send: "공지 발송",
   notice_off: "공지 비활성",
   notice_delete: "공지 삭제",
+  invite_code_set: "초대코드 설정",
+  invite_code_clear: "초대코드 해제",
 };
 
 const CATEGORY_COLORS = {

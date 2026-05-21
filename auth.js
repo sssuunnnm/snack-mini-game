@@ -91,7 +91,17 @@ async function loginOrRegister() {
     return;
   }
 
-  // ③ 완전히 새 계정 — 닉네임 중복 검사
+  // ③ 완전히 새 계정 — 초대코드 검증
+  const savedCode = store.settings?.inviteCode;
+  if (savedCode) {
+    const inviteInput = document.getElementById("login-invite")?.value.trim() || "";
+    if (inviteInput !== savedCode) {
+      toast("초대코드가 올바르지 않아요", "error");
+      return;
+    }
+  }
+
+  // 닉네임 중복 검사
   const nickTaken = Object.values(store.users).some((u) => u.nick === nick);
   if (nickTaken) {
     toast("이미 사용 중인 닉네임이에요", "error");
