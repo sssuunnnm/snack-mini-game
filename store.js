@@ -32,7 +32,21 @@ let store = {
   exchange: { startedAt: null, intervalMin: 10, rates: [100, 200, 500] },
   gameToggles: { ...DEFAULT_GAME_TOGGLES },
   roulette: { round: 0, status: "idle", result: null, history: [] },
-  horserace: { round: 0, status: "idle", horses: [], winner: null, history: [] },
+  horserace: {
+    round: 0,
+    status: "idle",
+    horses: [],
+    winner: null,
+    history: [],
+    schedule: {
+      enabled: false,
+      startHour: 18,
+      startMin: 0,
+      endHour: 22,
+      endMin: 0,
+      intervalMin: 30,
+    },
+  },
   lottery: {
     round: 0,
     status: "idle",
@@ -40,6 +54,14 @@ let store = {
     payouts: { 6: 500, 5: 50, 4: 10, 3: 3 },
     ticketPrice: 5,
     history: [],
+    schedule: {
+      enabled: false,
+      startHour: 18,
+      startMin: 0,
+      endHour: 22,
+      endMin: 0,
+      intervalMin: 30,
+    },
   },
   stockMarket: { assets: [], lastUpdated: null, volatility: 0.15 },
   settings: { inviteCode: "" },
@@ -133,6 +155,16 @@ function startSync() {
       winner: null,
       history: [],
     };
+    if (!store.horserace.schedule) {
+      store.horserace.schedule = {
+        enabled: false,
+        startHour: 18,
+        startMin: 0,
+        endHour: 22,
+        endMin: 0,
+        intervalMin: 30,
+      };
+    }
     store.lottery = val.lottery || {
       round: 0,
       status: "idle",
@@ -141,6 +173,16 @@ function startSync() {
       ticketPrice: 5,
       history: [],
     };
+    if (!store.lottery.schedule) {
+      store.lottery.schedule = {
+        enabled: false,
+        startHour: 18,
+        startMin: 0,
+        endHour: 22,
+        endMin: 0,
+        intervalMin: 30,
+      };
+    }
     store.stockMarket = val.stockMarket || {
       assets: [],
       lastUpdated: null,
@@ -256,6 +298,7 @@ window.addEventListener("DOMContentLoaded", () => {
     startSync();
     startNoticesSync();
     startAdminLogsSync();
+    if (typeof startAutoScheduler === "function") startAutoScheduler();
   });
 });
 

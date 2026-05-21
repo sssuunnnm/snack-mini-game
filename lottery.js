@@ -532,7 +532,8 @@ function renderAdminLotteryPanel() {
         </div>
       </div>`
         : ""
-    }`;
+    }
+    ${typeof renderScheduleEditor === "function" ? renderScheduleEditor("lottery", l.schedule) : ""}`;
 }
 
 async function adminLotteryNewRound() {
