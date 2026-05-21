@@ -116,7 +116,7 @@ function pickFortuneCard(idx) {
     if (i !== idx) c.classList.add("fortune-card-dim");
   });
 
-  setTimeout(() => showFortuneResult(card), 700);
+  setTimeout(() => showFortuneResult(card), 1800);
 }
 
 function showFortuneResult(card) {

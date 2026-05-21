@@ -306,9 +306,17 @@ function startAdminLogsSync() {
 //  FIREBASE INIT
 // ============================
 window.addEventListener("DOMContentLoaded", () => {
+  // 인증 초기화 완료를 기다릴 수 있는 공용 Promise
+  // (login 입력 화면이 너무 빨리 떴을 때 _anonUid 준비 전 submit 막기 위함)
+  let _authReadyResolve;
+  window._authReady = new Promise((resolve) => {
+    _authReadyResolve = resolve;
+  });
+
   waitFirebase(async () => {
     if (!checkFirebaseConfig()) {
       useFallback();
+      _authReadyResolve();
       return;
     }
     // 익명 로그인으로 브라우저 고유 UID 확보 (다중 계정 방지)
@@ -334,6 +342,7 @@ window.addEventListener("DOMContentLoaded", () => {
       console.warn("[auth] 익명 로그인 실패:", e);
       window._anonUid = null;
     }
+    _authReadyResolve();
     startSync();
     startNoticesSync();
     startAdminLogsSync();

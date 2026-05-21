@@ -39,6 +39,24 @@ function formatScheduleWindow(s) {
   return `${pad(s.startHour)}:${pad(s.startMin)} ~ ${pad(s.endHour)}:${pad(s.endMin)}`;
 }
 
+// 현재 시각이 속한 베팅 운영 윈도우의 "시작 시각(ms)"을 반환. 윈도우 밖이거나 자동운영 OFF면 null.
+function getCurrentBettingWindowStart(now = new Date()) {
+  const s = store.settings?.bettingSchedule;
+  if (!s?.enabled) return null;
+  if (!isWithinSchedule(s, now)) return null;
+  const cur = now.getHours() * 60 + now.getMinutes();
+  const start = (s.startHour | 0) * 60 + (s.startMin | 0);
+  const end = (s.endHour | 0) * 60 + (s.endMin | 0);
+  const d = new Date(now);
+  d.setSeconds(0, 0);
+  d.setHours(s.startHour | 0, s.startMin | 0);
+  if (start <= end) return d.getTime();
+  // 자정 넘김 윈도우: cur >= start면 오늘 start, cur < end면 어제 start
+  if (cur >= start) return d.getTime();
+  d.setDate(d.getDate() - 1);
+  return d.getTime();
+}
+
 function startAutoScheduler() {
   if (_autoSchedTimer) return;
   if (window._saveOverride) return; // 로컬 모드에서는 자동운영 비활성
@@ -55,6 +73,15 @@ async function autoSchedulerTick() {
 
   try { await tickLotterySchedule(); }
   catch (e) { console.warn("[scheduler] lottery:", e?.message); }
+
+  // 베팅 스케줄은 별도 DB 쓰기 없이 클라이언트에서 도출되므로
+  // 메인 페이지가 활성이면 윈도우 경계가 지나는 순간 배너/베팅 패널 갱신
+  if (store.settings?.bettingSchedule?.enabled) {
+    const active = document.querySelector(".page.active");
+    if (active?.id === "page-main" && typeof renderMain === "function") {
+      renderMain();
+    }
+  }
 }
 
 // ─── 경마 ───
