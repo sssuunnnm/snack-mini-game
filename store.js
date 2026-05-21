@@ -31,7 +31,7 @@ let store = {
   jackpot: null,
   exchange: { startedAt: null, intervalMin: 10, rates: [100, 200, 500] },
   gameToggles: { ...DEFAULT_GAME_TOGGLES },
-  roulette: { round: 0, status: "idle", result: null, history: [] },
+  roulette: { history: [] },
   horserace: {
     round: 0,
     status: "idle",
@@ -64,7 +64,16 @@ let store = {
     },
   },
   stockMarket: { assets: [], lastUpdated: null, volatility: 0.15 },
-  settings: { inviteCode: "" },
+  settings: {
+    inviteCode: "",
+    bettingSchedule: {
+      enabled: false,
+      startHour: 9,
+      startMin: 0,
+      endHour: 21,
+      endMin: 0,
+    },
+  },
 };
 
 // 게임 ON/OFF 조회 헬퍼 — store.gameToggles에 키가 없으면 기본값 사용
@@ -72,6 +81,15 @@ function isGameOn(key) {
   const t = store.gameToggles || {};
   if (t[key] === undefined) return DEFAULT_GAME_TOGGLES[key] !== false;
   return !!t[key];
+}
+
+// 베팅 오픈 상태 — 자동 스케줄이 켜져 있으면 시간대 안일 때만 오픈
+function isBettingOpen() {
+  const s = store.settings?.bettingSchedule;
+  if (s?.enabled && typeof isWithinSchedule === "function") {
+    return isWithinSchedule(s);
+  }
+  return !!store.bettingOpen;
 }
 
 let currentUser = null; // Firebase anonymous UID — DB 키
@@ -142,12 +160,11 @@ function startSync() {
       rates: [100, 200, 500],
     };
     store.gameToggles = { ...DEFAULT_GAME_TOGGLES, ...(val.gameToggles || {}) };
-    store.roulette = val.roulette || {
-      round: 0,
-      status: "idle",
-      result: null,
-      history: [],
-    };
+    store.roulette = val.roulette || { history: [] };
+    if (!Array.isArray(store.roulette.history) && store.roulette.history) {
+      store.roulette.history = Object.values(store.roulette.history);
+    }
+    if (!store.roulette.history) store.roulette.history = [];
     store.horserace = val.horserace || {
       round: 0,
       status: "idle",
@@ -189,6 +206,15 @@ function startSync() {
       volatility: 0.15,
     };
     store.settings = val.settings || { inviteCode: "" };
+    if (!store.settings.bettingSchedule) {
+      store.settings.bettingSchedule = {
+        enabled: false,
+        startHour: 9,
+        startMin: 0,
+        endHour: 21,
+        endMin: 0,
+      };
+    }
 
     if (store.holdjak.open && store.holdjak.openedAt) {
       if (!prevHjOpen) {

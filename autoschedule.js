@@ -255,7 +255,9 @@ async function autoDrawLottery(round) {
 }
 
 // ─── 관리자 UI 공통: 스케줄 편집 카드 렌더링 ───
-function renderScheduleEditor(gameKey, currentSchedule) {
+//   mode "interval" — 시간대 + 주기 (경마/복권)
+//   mode "window"   — 시간대만 (베팅 오픈/마감)
+function renderScheduleEditor(gameKey, currentSchedule, mode = "interval") {
   const s = { ...SCHED_DEFAULT, ...(currentSchedule || {}) };
   const pad = (n) => String(n | 0).padStart(2, "0");
   const inWindow = isWithinSchedule(s);
@@ -264,6 +266,21 @@ function renderScheduleEditor(gameKey, currentSchedule) {
     : inWindow
       ? `<span style="color:var(--accent3);font-weight:800">● 운영 시간 (자동 진행 중)</span>`
       : `<span style="color:var(--text-muted)">● 자동 ON · 운영 시간 외</span>`;
+
+  const intervalRow = mode === "interval"
+    ? `
+        <label class="auto-sched-lbl">주기</label>
+        <div class="auto-sched-time">
+          <input type="number" id="sched-${gameKey}-interval" min="1" max="1440" value="${s.intervalMin | 0}">
+          <span style="font-size:0.78rem;color:var(--text-muted)">분</span>
+        </div>`
+    : "";
+
+  const helpText = mode === "interval"
+    ? `운영 시간대 안에서 주기마다 라운드가 자동 오픈·마감됩니다.<br>
+       마감(끝 < 시작)이면 자정을 넘기는 구간으로 처리됩니다.`
+    : `설정한 시간대 안에서만 베팅이 오픈됩니다.<br>
+       마감(끝 < 시작)이면 자정을 넘기는 구간으로 처리됩니다.`;
 
   return `
     <div class="auto-sched-card">
@@ -289,54 +306,63 @@ function renderScheduleEditor(gameKey, currentSchedule) {
           <span>:</span>
           <input type="number" id="sched-${gameKey}-endM" min="0" max="59" value="${pad(s.endMin)}">
         </div>
-        <label class="auto-sched-lbl">주기</label>
-        <div class="auto-sched-time">
-          <input type="number" id="sched-${gameKey}-interval" min="1" max="1440" value="${s.intervalMin | 0}">
-          <span style="font-size:0.78rem;color:var(--text-muted)">분</span>
-        </div>
+        ${intervalRow}
       </div>
 
       <button class="btn btn-primary btn-sm" style="margin-top:0.5rem;width:100%"
         onclick="saveGameSchedule('${gameKey}')">💾 운영 시간 저장</button>
       <div style="font-size:0.68rem;color:var(--text-muted);margin-top:0.4rem;line-height:1.5">
-        운영 시간대 안에서 주기마다 라운드가 자동 오픈·마감됩니다.<br>
-        마감(끝 < 시작)이면 자정을 넘기는 구간으로 처리됩니다.
+        ${helpText}
       </div>
     </div>`;
 }
 
 async function saveGameSchedule(gameKey) {
-  if (gameKey !== "horserace" && gameKey !== "lottery") return;
+  const handlers = {
+    horserace: { path: "store/horserace/schedule", label: "🐎 경마", mode: "interval", logKey: "horserace_schedule" },
+    lottery:   { path: "store/lottery/schedule",   label: "🎟️ 복권", mode: "interval", logKey: "lottery_schedule" },
+    betting:   { path: "store/settings/bettingSchedule", label: "🎯 베팅", mode: "window", logKey: "betting_schedule" },
+  };
+  const cfg = handlers[gameKey];
+  if (!cfg) return;
 
   const enabled = !!document.getElementById(`sched-${gameKey}-enabled`)?.checked;
-  const startHour = clampInt(document.getElementById(`sched-${gameKey}-startH`)?.value, 0, 23, 18);
+  const startHour = clampInt(document.getElementById(`sched-${gameKey}-startH`)?.value, 0, 23, 9);
   const startMin = clampInt(document.getElementById(`sched-${gameKey}-startM`)?.value, 0, 59, 0);
-  const endHour = clampInt(document.getElementById(`sched-${gameKey}-endH`)?.value, 0, 23, 22);
+  const endHour = clampInt(document.getElementById(`sched-${gameKey}-endH`)?.value, 0, 23, 21);
   const endMin = clampInt(document.getElementById(`sched-${gameKey}-endM`)?.value, 0, 59, 0);
-  const intervalMin = clampInt(document.getElementById(`sched-${gameKey}-interval`)?.value, 1, 1440, 30);
 
-  const schedule = { enabled, startHour, startMin, endHour, endMin, intervalMin };
-  const labelMap = { horserace: "🐎 경마", lottery: "🎟️ 복권" };
-  const label = labelMap[gameKey];
+  const schedule = { enabled, startHour, startMin, endHour, endMin };
+  if (cfg.mode === "interval") {
+    schedule.intervalMin = clampInt(
+      document.getElementById(`sched-${gameKey}-interval`)?.value, 1, 1440, 30,
+    );
+  }
 
   if (window._saveOverride) {
-    if (!store[gameKey]) store[gameKey] = {};
-    store[gameKey].schedule = schedule;
+    if (gameKey === "betting") {
+      if (!store.settings) store.settings = {};
+      store.settings.bettingSchedule = schedule;
+    } else {
+      if (!store[gameKey]) store[gameKey] = {};
+      store[gameKey].schedule = schedule;
+    }
     localStorage.setItem("snackbet_store", JSON.stringify(store));
-    toast(`${label} 운영 시간 저장`, "success");
+    toast(`${cfg.label} 운영 시간 저장`, "success");
     if (gameKey === "horserace" && typeof renderAdminHorseracePanel === "function") renderAdminHorseracePanel();
     if (gameKey === "lottery" && typeof renderAdminLotteryPanel === "function") renderAdminLotteryPanel();
+    if (gameKey === "betting" && typeof renderAdmin === "function") renderAdmin();
     return;
   }
 
   try {
-    await window._update(dbRef(`store/${gameKey}/schedule`), schedule);
-    toast(`${label} 운영 시간 저장 · ${enabled ? "ON" : "OFF"}`, "success");
+    await window._update(dbRef(cfg.path), schedule);
+    toast(`${cfg.label} 운영 시간 저장 · ${enabled ? "ON" : "OFF"}`, "success");
     if (typeof logAdminAction === "function") {
       const detail = enabled
-        ? `${label} 자동 ON · ${formatScheduleWindow(schedule)} · ${intervalMin}분 주기`
-        : `${label} 자동 OFF`;
-      await logAdminAction(`${gameKey}_schedule`, detail);
+        ? `${cfg.label} 자동 ON · ${formatScheduleWindow(schedule)}${cfg.mode === "interval" ? ` · ${schedule.intervalMin}분 주기` : ""}`
+        : `${cfg.label} 자동 OFF`;
+      await logAdminAction(cfg.logKey, detail);
     }
   } catch (e) {
     toast("저장 실패: " + (e?.message || ""), "error");
