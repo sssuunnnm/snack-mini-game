@@ -122,7 +122,7 @@ npx serve .
 > ⚠️ `file://`로 직접 열면 ES module(`firebase.js`)이 차단됩니다.
 
 ### Firebase 설정
-`firebase.js`의 `firebaseConfig`는 이미 `snack-betting-v3` 프로젝트에 연결되어 있습니다.
+`firebase.js`의 `firebaseConfig`는 이미 `snack-mini-game` 프로젝트에 연결되어 있습니다.
 
 본인 프로젝트로 옮기려면:
 1. [Firebase Console](https://console.firebase.google.com/)에서 새 프로젝트 + Realtime Database 생성

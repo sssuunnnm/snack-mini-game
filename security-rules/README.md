@@ -1,6 +1,6 @@
 # 🔒 Firebase Realtime Database Security Rules
 
-이 폴더는 `snack-betting-v3` Firebase 프로젝트에 적용할 보안 규칙을 담고 있습니다.
+이 폴더는 `snack-mini-game` Firebase 프로젝트에 적용할 보안 규칙을 담고 있습니다.
 
 > 명세서 `SNACK_BETTING_V2.md` 섹션 7은 **Firestore Rules** 기준이지만,
 > 이 프로젝트는 **Realtime Database**를 사용하므로 RTDB 문법으로 변환한 버전입니다.
@@ -21,11 +21,11 @@
 
 이 규칙은 `/admins/{uid}: true` 노드에 등록된 UID를 관리자로 인식합니다.
 
-1. [Firebase Console](https://console.firebase.google.com/project/snack-betting-v3/authentication/users) →
+1. [Firebase Console](https://console.firebase.google.com/project/snack-mini-game/authentication/users) →
    Authentication → Users 탭에서 관리자 계정의 **User UID** 복사
    (이메일 로그인용 계정 — 이 프로젝트에서는 `auth.js`의 `loginOrRegister()` →
    `"관리자"` 닉네임으로 사용하는 그 계정)
-2. [Realtime Database](https://console.firebase.google.com/project/snack-betting-v3/database) →
+2. [Realtime Database](https://console.firebase.google.com/project/snack-mini-game/database) →
    `Data` 탭에서 루트에 다음 노드 수동 추가:
 
 ```
@@ -37,7 +37,7 @@ admins/
 
 ### 2. 규칙 적용
 
-1. [Realtime Database Console](https://console.firebase.google.com/project/snack-betting-v3/database) →
+1. [Realtime Database Console](https://console.firebase.google.com/project/snack-mini-game/database) →
    **Rules** 탭으로 이동
 2. `database.rules.json`의 내용을 전체 복사
 3. 콘솔 편집기에 붙여넣기 후 **게시(Publish)** 클릭

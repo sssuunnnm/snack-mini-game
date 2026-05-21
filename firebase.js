@@ -18,13 +18,13 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 
 const firebaseConfig = {
-  apiKey: "AIzaSyAIN3lTpoFW5vgZYSLArQbRPgJsJEv-ZhQ",
-  authDomain: "snack-betting-v3.firebaseapp.com",
-  databaseURL: "https://snack-betting-v3-default-rtdb.asia-southeast1.firebasedatabase.app",
-  projectId: "snack-betting-v3",
-  storageBucket: "snack-betting-v3.firebasestorage.app",
-  messagingSenderId: "1023774936697",
-  appId: "1:1023774936697:web:fd46370b70f102d8550ea8"
+  apiKey: "AIzaSyBKN2nQJTneH3JYRN_ShIFqJbWkG-vdWG0",
+  authDomain: "snack-mini-game.firebaseapp.com",
+  databaseURL: "https://snack-mini-game-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "snack-mini-game",
+  storageBucket: "snack-mini-game.firebasestorage.app",
+  messagingSenderId: "658312207012",
+  appId: "1:658312207012:web:a6e2be5b2a35e54b842431"
 };
 
 const app = initializeApp(firebaseConfig);
