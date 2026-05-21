@@ -77,7 +77,8 @@ function renderAdmin() {
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:0.3rem">${onlineChips}</div>
     </div>` : `
-    <div style="font-size:0.72rem;color:var(--text-muted)">🔴 온라인 0명</div>`}`;
+    <div style="font-size:0.72rem;color:var(--text-muted)">🔴 온라인 0명</div>`}
+    ${renderBetsBreakdown()}`;
 
   renderGameToggles();
   renderInviteCodeSection();
@@ -102,6 +103,74 @@ function renderAdmin() {
       document.getElementById("new-q-choices-wrap").style.display =
         this.value === "choice" ? "block" : "none";
     };
+}
+
+// 간식별 누가 얼마나 베팅했는지 빠른 요약
+function renderBetsBreakdown() {
+  const snacks = store.snacks || [];
+  if (!snacks.length) return "";
+
+  // 간식별 베팅자 모으기
+  const perSnack = {};
+  let anyBet = false;
+  for (const [uid, u] of Object.entries(store.users || {})) {
+    const bets = u.bets || {};
+    for (const [sid, amt] of Object.entries(bets)) {
+      const n = amt | 0;
+      if (n <= 0) continue;
+      anyBet = true;
+      if (!perSnack[sid]) perSnack[sid] = [];
+      perSnack[sid].push({ nick: u.nick || uid, amt: n });
+    }
+  }
+  if (!anyBet) {
+    return `
+      <div style="margin-top:0.6rem;padding:0.5rem 0.6rem;background:var(--surface2);
+        border-radius:10px;font-size:0.74rem;color:var(--text-muted);text-align:center">
+        아직 베팅한 사람이 없어요
+      </div>`;
+  }
+
+  const rows = snacks
+    .map((s) => {
+      const list = (perSnack[s.id] || []).sort((a, b) => b.amt - a.amt);
+      if (!list.length) return "";
+      const total = list.reduce((acc, b) => acc + b.amt, 0);
+      const chips = list
+        .map(
+          (b) => `
+        <span style="display:inline-flex;align-items:center;gap:0.3rem;
+          padding:0.15rem 0.45rem;border-radius:14px;
+          background:rgba(255,209,102,0.1);border:1px solid rgba(255,209,102,0.3);
+          font-size:0.72rem">
+          <b>${escHtml(b.nick)}</b>
+          <span style="color:var(--accent3);font-weight:800">🎳${b.amt}</span>
+        </span>`,
+        )
+        .join("");
+      return `
+        <div style="padding:0.5rem 0;border-top:1px solid var(--border)">
+          <div style="display:flex;align-items:center;gap:0.4rem;margin-bottom:0.35rem">
+            <span style="font-size:1.1rem">${s.emoji}</span>
+            <span style="font-weight:800;font-size:0.86rem">${escHtml(s.name)}</span>
+            <span style="margin-left:auto;font-size:0.78rem;color:var(--accent3);font-weight:800">
+              🎳 ${total} · ${list.length}명
+            </span>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:0.3rem">${chips}</div>
+        </div>`;
+    })
+    .filter(Boolean)
+    .join("");
+
+  return `
+    <div style="margin-top:0.6rem;padding:0.5rem 0.6rem;background:var(--surface2);border-radius:10px">
+      <div style="font-size:0.7rem;font-weight:800;color:var(--text-muted);
+        text-transform:uppercase;letter-spacing:0.05em;margin-bottom:0.2rem">
+        🎯 베팅 현황 (간식별)
+      </div>
+      ${rows}
+    </div>`;
 }
 
 async function toggleBetting() {
