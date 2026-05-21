@@ -32,6 +32,7 @@ let store = {
   exchange: { startedAt: null, intervalMin: 10, rates: [100, 200, 500] },
   gameToggles: { ...DEFAULT_GAME_TOGGLES },
   roulette: { round: 0, status: "idle", result: null, history: [] },
+  horserace: { round: 0, status: "idle", horses: [], winner: null, history: [] },
 };
 
 // 게임 ON/OFF 조회 헬퍼 — store.gameToggles에 키가 없으면 기본값 사용
@@ -115,6 +116,13 @@ function startSync() {
       result: null,
       history: [],
     };
+    store.horserace = val.horserace || {
+      round: 0,
+      status: "idle",
+      horses: [],
+      winner: null,
+      history: [],
+    };
 
     if (store.holdjak.open && store.holdjak.openedAt) {
       if (!prevHjOpen) {
@@ -157,6 +165,7 @@ function startSync() {
       } else if (id === "page-exchange") renderExchange();
       else if (id === "page-rescue") renderRescue();
       else if (id === "page-roulette") renderRoulette();
+      else if (id === "page-horserace") renderHorserace();
     }
     if (id === "page-admin") renderAdmin();
 

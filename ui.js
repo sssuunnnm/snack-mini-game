@@ -71,11 +71,11 @@ function showTab(tab) {
     showPage("roulette");
     renderRoulette();
 
-  } else if (
-    tab === "horserace" ||
-    tab === "lottery" ||
-    tab === "stock"
-  ) {
+  } else if (tab === "horserace") {
+    showPage("horserace");
+    renderHorserace();
+
+  } else if (tab === "lottery" || tab === "stock") {
     toast("🛠 곧 오픈 예정인 게임입니다", "");
   }
 }

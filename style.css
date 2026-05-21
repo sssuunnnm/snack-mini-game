@@ -1170,6 +1170,113 @@ body.has-notice header {
 }
 
 /* ============================
+   HORSE RACE
+   ============================ */
+.horse-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+.horse-card {
+  position: relative;
+  padding: 0.75rem 0.5rem;
+  border-radius: 12px;
+  border: 2px solid var(--border);
+  background: var(--surface2);
+  color: var(--text);
+  font-family: "Nanum Gothic", sans-serif;
+  cursor: pointer;
+  text-align: center;
+  transition: all 0.15s;
+}
+.horse-card:disabled {
+  cursor: default;
+}
+.horse-card.selected {
+  border-color: var(--accent2);
+  background: rgba(255, 209, 102, 0.12);
+}
+.horse-card.winner {
+  border-color: var(--accent3);
+  background: rgba(6, 214, 160, 0.12);
+  box-shadow: 0 0 16px rgba(6, 214, 160, 0.2);
+}
+.horse-emoji {
+  font-size: 1.8rem;
+  margin-bottom: 0.2rem;
+}
+.horse-name {
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+.horse-odds {
+  font-size: 0.72rem;
+  color: var(--coin);
+  font-weight: 800;
+  margin-top: 0.15rem;
+}
+.horse-mybet {
+  font-size: 0.65rem;
+  color: var(--accent3);
+  margin-top: 0.2rem;
+  font-weight: 800;
+}
+.horse-winner-tag {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  background: var(--accent3);
+  color: var(--bg);
+  padding: 0.15rem 0.4rem;
+  border-radius: 10px;
+  font-size: 0.6rem;
+  font-weight: 800;
+}
+.horse-track-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.55rem;
+}
+.horse-track-label {
+  width: 80px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  flex-shrink: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.horse-track-bar-bg {
+  flex: 1;
+  height: 14px;
+  background: var(--surface2);
+  border-radius: 7px;
+  overflow: hidden;
+  position: relative;
+}
+.horse-track-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+  border-radius: 7px;
+  transition: width 0.1s linear;
+}
+.horse-track-bar-fill.winner {
+  background: linear-gradient(90deg, var(--accent3), var(--accent2));
+  box-shadow: 0 0 8px rgba(6, 214, 160, 0.4);
+}
+.horse-edit-row {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.35rem 0;
+  border-bottom: 1px solid var(--border);
+}
+.horse-edit-row:last-of-type {
+  border-bottom: none;
+}
+
+/* ============================
    ADMIN LOGS (실시간 관리자 로그)
    ============================ */
 .admin-log-filters {

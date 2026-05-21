@@ -66,6 +66,8 @@ function renderAdmin() {
   renderAdminPvpSection();
   if (typeof renderAdminRoulettePanel === "function")
     renderAdminRoulettePanel();
+  if (typeof renderAdminHorseracePanel === "function")
+    renderAdminHorseracePanel();
   renderNoticeSection();
   renderAdminLogs();
 
