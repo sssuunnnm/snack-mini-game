@@ -581,6 +581,7 @@ async function hjSetResult(result) {
         hjData.open = false;
         hjData.openedAt = null;
         hjData.pendingResult = null;
+        hjData.resolvedAt = Date.now(); // 결과 공개 시각 (자동 다음 라운드 진행 기준)
         hjData.history = hist;
 
         return hjData;

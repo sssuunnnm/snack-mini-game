@@ -9,6 +9,7 @@
 
 const AUTO_SCHED_TICK_MS = 15000;        // 15초마다 체크
 const AUTO_SCHED_GRACE_MS = 10000;       // 결과 노출 유예 (다음 라운드 자동 오픈 전)
+const HOLDJAK_NEXT_DELAY_MS = 8000;      // 홀짝 결과 공개 후 다음 라운드까지 대기
 const SCHED_DEFAULT = {
   enabled: false,
   startHour: 18,
@@ -73,6 +74,9 @@ async function autoSchedulerTick() {
 
   try { await tickLotterySchedule(); }
   catch (e) { console.warn("[scheduler] lottery:", e?.message); }
+
+  try { await tickHoldjakSchedule(); }
+  catch (e) { console.warn("[scheduler] holdjak:", e?.message); }
 
   // 베팅 스케줄은 별도 DB 쓰기 없이 클라이언트에서 도출되므로
   // 메인 페이지가 활성이면 윈도우 경계가 지나는 순간 배너/베팅 패널 갱신
@@ -278,6 +282,48 @@ async function autoDrawLottery(round) {
   });
   if (tx?.committed) {
     console.log("[scheduler] lottery auto-draw round", round);
+  }
+}
+
+// ─── 홀짝: 결과 공개 후 자동으로 다음 라운드로 전환 ───
+async function tickHoldjakSchedule() {
+  const hj = store.holdjak;
+  if (!hj) return;
+  if (!hj.result) return;            // 아직 결과 미공개
+  if (!hj.resolvedAt) return;        // 레거시 데이터(타임스탬프 없음) → 건너뜀
+  if (Date.now() - hj.resolvedAt < HOLDJAK_NEXT_DELAY_MS) return;
+
+  // runTransaction으로 단 한 클라이언트만 라운드 전환
+  const tx = await window._runTransaction(dbRef("store/holdjak"), (data) => {
+    if (!data) return;
+    if (!data.result) return;        // 이미 다른 클라가 전환함
+    if (!data.resolvedAt) return;
+    if (Date.now() - data.resolvedAt < HOLDJAK_NEXT_DELAY_MS) return;
+
+    const nextRound = (data.round || 1) + 1;
+    const isRandom = (data.mode || "admin") === "random";
+
+    data.round = nextRound;
+    data.result = null;
+    data.resolvedAt = null;
+    data.pendingResult = null;
+
+    if (isRandom) {
+      // 랜덤 모드: 즉시 베팅 재오픈 (자동 운영 완결)
+      data.open = true;
+      data.openedAt = Date.now();
+    } else {
+      // 어드민 모드: 관리자가 결과 선택 + 오픈해야 함
+      data.open = false;
+      data.openedAt = null;
+    }
+    return data;
+  });
+  if (tx?.committed) {
+    console.log(
+      "[scheduler] holdjak auto-advance to round",
+      tx.snapshot.val()?.round,
+    );
   }
 }
 
