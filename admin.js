@@ -64,6 +64,8 @@ function renderAdmin() {
   renderAdminExchange();
   renderAdminSlotPanel();
   renderAdminPvpSection();
+  if (typeof renderAdminRoulettePanel === "function")
+    renderAdminRoulettePanel();
   renderNoticeSection();
   renderAdminLogs();
 

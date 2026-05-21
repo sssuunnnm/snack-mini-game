@@ -67,8 +67,11 @@ function showTab(tab) {
     showPage("rescue");
     renderRescue();
 
+  } else if (tab === "roulette") {
+    showPage("roulette");
+    renderRoulette();
+
   } else if (
-    tab === "roulette" ||
     tab === "horserace" ||
     tab === "lottery" ||
     tab === "stock"
