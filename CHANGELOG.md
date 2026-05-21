@@ -1,0 +1,163 @@
+# 📜 CHANGELOG
+
+`SNACK_BETTING_V2.md` 명세에 따른 v2 확장 작업 진행 이력입니다.
+
+브랜치: `claude/expand-game-version-VO7yQ`
+
+---
+
+## ✅ v2 작업 완료 현황 (11/11)
+
+| # | 작업 | 상태 | 커밋 |
+|---|------|------|------|
+| 0 | v1 프로젝트 파일 import (baseline) | ✅ | `326f3a9` |
+| 1 | 하단 네비 스크롤 + 새 게임 탭 4개 | ✅ | `7233d43` |
+| 2 | 게임 ON/OFF 토글 시스템 | ✅ | `24dc8f2` |
+| 3 | 관리자 대시보드 v2 골격 (placeholder) | ✅ | `94ffae6` |
+| 4 | 유저 코인/볼 ± 조정 + adminLogs 기록 | ✅ | `2d1f7a2` |
+| 5 | 공지 시스템 (실시간 배너 브로드캐스트) | ✅ | `354da1d` |
+| 6 | 실시간 관리자 로그 + 카테고리 필터 | ✅ | `db328b4` |
+| 7 | 🎡 룰렛 (admin 스핀 + 휠 애니메이션) | ✅ | `75e1785` |
+| 8 | 🐎 경마 (3~6마리 + 트랙 애니메이션) | ✅ | `46b5136` |
+| 9 | 🎟️ 복권 (6/45 + 공 순차 등장) | ✅ | `19dc1c2` |
+| 10 | 📈 주식 (스파크라인 + 자동 틱) | ✅ | `e10230e` |
+| 11 | RTDB Security Rules + 가이드 | ✅ | `5835ae4` |
+
+---
+
+## 작업별 상세
+
+### 작업 1 — 하단 네비 스크롤 + 12탭
+`7233d43` feat(nav): make bottom nav horizontally scrollable & add 4 upcoming tabs
+
+- `.bottom-nav` `flex: 1` → `overflow-x: auto` + `flex: 0 0 auto` (12탭 수용)
+- scroll-snap, 스크롤바 숨김
+- 8개 페이지 nav 블록에 🎡룰렛 🐎경마 🎟️복권 📈주식 4개 탭 추가
+- `showTab()`에서 새 4개 탭은 "곧 오픈 예정" 토스트 (이후 작업 7~10에서 활성화)
+
+### 작업 2 — 게임 ON/OFF 토글 시스템
+`24dc8f2` feat(admin): add game ON/OFF toggle system (gameToggles)
+
+- `store.gameToggles`: 8개 게임 (snack/holdjak/slot/pvp/roulette/horserace/lottery/stock)
+- `DEFAULT_GAME_TOGGLES`: 기존 게임 ON, 신규 게임 OFF
+- `isGameOn(key)` 헬퍼
+- `admin_v2.js` 신규 — `GAME_TOGGLES_META`, `renderGameToggles()`, `setGameToggle()`
+- `showTab()`: 토글 OFF 게임 진입 차단 + 토스트 (관리자 통과)
+- 관리자 페이지 최상단에 2x4 토글 그리드 카드 추가
+
+### 작업 3 — 관리자 대시보드 v2 골격
+`94ffae6` feat(admin): add notice & admin logs sections (v2 dashboard skeleton)
+
+- 명세 섹션 4-4 (공지) / 4-5 (실시간 로그) placeholder 컨테이너
+- `renderNoticeSection()` / `renderAdminLogs()` 빈 함수 (작업 5/6에서 채움)
+- `renderAdmin()`에서 두 함수 호출 추가
+- 4-1 토글은 작업 2에서, 4-2 유저는 기존 page-admin-users로 분리, 4-3 자동 게임은 작업 7~10에서
+
+### 작업 4 — 유저 코인/볼 ± 조정 + adminLogs
+`2d1f7a2` feat(admin): add user coin/balls ± delta adjustment + admin action logs
+
+- `logAdminAction(action, detail)` 헬퍼 — `adminLogs/{logId}` push (Firebase + localStorage)
+- `getAdminId()`: 관리자 식별 (email 또는 fallback)
+- `adminAdjustCoins(uid)` / `adminAdjustBalls(uid)`: prompt → ±delta → 트랜잭션
+- `admin.js renderAdminUsers()`: 각 행에 ± 버튼 추가 (grid 76px 셀)
+- `adminSetCoins`/`adminSetBalls`/`removeUser`에 로그 기록 추가
+- 액션 타입: `coin_set / coin_adjust / balls_set / balls_adjust / user_remove`
+
+### 작업 5 — 공지 시스템
+`354da1d` feat(notice): real-time notice broadcast system
+
+- `notices/{noticeId}: { title, body, createdAt, createdBy, isActive }` (root level)
+- `ui.js`: 글로벌 `escHtml()`, `renderNoticeBanner()` — 최신 활성 공지 1건 상단 fixed
+- `body.has-notice` 클래스로 헤더 padding 자동 조정
+- `store.js`: `startNoticesSync()` onValue watch + fallback localStorage 복원
+- `admin_v2.js`: `renderNoticeSection()` 실구현, `sendNotice / deactivateNotice / deleteNotice`
+- 모든 액션 자동 로그 (`notice_send / notice_off / notice_delete`)
+
+### 작업 6 — 실시간 관리자 로그
+`db328b4` feat(admin): real-time admin logs panel with category filters
+
+- `LOG_FILTERS` 5종: 전체 / 코인·볼 💰 / 게임 🎰 / 공지 📢 / 기타 🔧
+- `ACTION_LABELS` 한글 매핑, `CATEGORY_COLORS` 태그 색상
+- `getLogCategory(action)`: prefix 매칭 자동 분류
+- `renderAdminLogs()` 실구현 — 필터 버튼 (카테고리별 카운트) + 최신 50건 표시
+- `store.js`: `startAdminLogsSync()` — `adminLogs` 노드 onValue (관리자만 읽기)
+- `logAdminAction`의 fallback을 별도 `snackbet_adminLogs` localStorage 키로 정리
+
+### 작업 7 — 🎡 룰렛
+`75e1785` feat(roulette): add roulette game with admin-driven spinning
+
+- 데이터: `store.roulette = { round, status, result, closedAt, history }`
+- 베팅: red/black/odd/even/low/high (×2), number 0~36 (×36)
+- 한 라운드에 여러 베팅 가능 (`users/{uid}/rouletteBets/{round} = [...]`)
+- 흐름: admin 스핀 → status="spinning" + result + closedAt → 4.5초 휠 회전 → 첫 클라이언트가 done 전환 트랜잭션 + 정산
+- CSS conic-gradient 휠 + `rotate(1440deg)` cubic-bezier 애니메이션
+
+### 작업 8 — 🐎 경마
+`46b5136` feat(horserace): add horse race game with synced track animation
+
+- 데이터: `store.horserace = { round, status, horses: [{id, name, emoji, odds}], winner, history }`
+- 3~6마리 가변, 관리자가 이모지/이름/배당 편집
+- 우승마 결정: 가중치 `1/odds` 자동 또는 관리자 수동 지정
+- 진행도: `_hash01(seed)` 기반 deterministic — winner 5.5초에 100%, 나머지 55~93%
+- 트랙 바 100ms 갱신 + 5.5초 후 done 트랜잭션 + 정산 (`amount × odds`)
+
+### 작업 9 — 🎟️ 복권
+`19dc1c2` feat(lottery): add 6/45 lottery with sequential ball reveal animation
+
+- 데이터: `store.lottery = { round, status, numbers, payouts, ticketPrice, history }`
+- 1~45 중 6개 선택 (수동/자동), 한 라운드 여러 티켓 가능
+- 기본 배당: 6개 ×500 / 5개 ×50 / 4개 ×10 / 3개 ×3 (관리자 변경 가능)
+- 번호별 색상: 1~10 노랑 / 11~20 파랑 / 21~30 빨강 / 31~40 회색 / 41~45 초록
+- 추첨 시 6.5초간 공 순차 등장 (1초 간격, scale 0→1 cubic-bezier)
+- 일치 번호는 티켓에서 강조 표시
+
+### 작업 10 — 📈 주식
+`e10230e` feat(stock): add stock/coin market with sparkline charts & auto-tick
+
+- 데이터: `store.stockMarket = { assets, lastUpdated, volatility }`
+- `users/{uid}/stockPositions/{assetId} = { qty, avgPrice }`
+- 기본 4종목: 🍀 럭키샵 / 🍕 피자집 / 🎮 게임코인 / 💎 다이아
+- 매수: 평균 단가 가중평균 갱신 / 매도: 보유 0 시 노드 삭제
+- 시세 변동: ±volatility 랜덤 (기본 ±15%), 최근 10개 history 유지
+- 관리자: 종목 편집 (이모지/이름/가격), 변동폭 설정, 수동 틱, 30초 자동 틱
+- SVG polyline 스파크라인 (시작→끝 방향으로 색상)
+
+### 작업 11 — RTDB Security Rules
+`5835ae4` docs(rules): add RTDB security rules + admin setup guide
+
+- 명세 섹션 7의 Firestore Rules → RTDB 문법으로 변환
+- `security-rules/database.rules.json`: Firebase 콘솔에 복붙
+- `security-rules/README.md`: 적용 가이드 + 권한 매트릭스 + 검증 시나리오
+- `/admins/{uid}: true` 노드 기반 관리자 식별 (콘솔에서 수동 등록)
+- 명세 차이점: `bets/{uid}` 분리 없음, `isAdmin()` 헬퍼 불가 (inline 사용)
+
+---
+
+## 🧪 미검증 항목 (PR 머지 전 권장)
+
+이 작업은 코드 수준에서 완료되었으나, 실제 Firebase 환경에서 다음 항목들을 수동 검증하면 좋습니다.
+
+- [ ] 멀티 브라우저로 룰렛/경마/복권 라운드 동시 진행 → 정산 1회만 발생 (멱등성)
+- [ ] 자동 게임 4종 모두 status 전환 시 모든 클라이언트 동기 애니메이션
+- [ ] 공지 배너 발송/비활성 즉시 반영
+- [ ] 관리자 로그가 5종 필터별로 정상 분류
+- [ ] 게임 토글 OFF 시 일반 유저 진입 차단 (관리자는 통과)
+- [ ] 주식 자동 틱 (관리자 페이지 떠나도 동작 안 함 — 정상 동작)
+- [ ] `security-rules/database.rules.json` 적용 후 권한 시나리오 검증
+- [ ] PvP 가위바위보 정상 진행 (작업 4번에서 admin 패널은 영향 없음)
+
+---
+
+## 📝 향후 작업 후보 (명세 외)
+
+명세서에 없지만 검토할 만한 후속 작업:
+
+- Cloud Functions로 정산 로직 이전 → 클라이언트 부정행위 차단
+- 주식 자동 틱을 클라이언트 폴링 대신 서버 스케줄러로
+- 라운드 히스토리가 너무 길어지면 cap 처리 또는 별도 노드로 분리
+- 모바일 PWA 매니페스트 + 오프라인 캐시
+- 어드민 로그 페이지네이션 (현재 최신 50건만 표시)
+
+---
+
+_v2 명세서 원본: [`SNACK_BETTING_V2.md`](./SNACK_BETTING_V2.md)_
