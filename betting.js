@@ -7,6 +7,20 @@ let betAmount = 0;
 function renderMain() {
   const u = store.users[currentUser];
   if (!u) return;
+
+  // 자동 운영 모드에서 새 윈도우가 시작됐다면 이전 라운드 베팅을 자동 환불
+  if (typeof getCurrentBettingWindowStart === "function") {
+    const winStart = getCurrentBettingWindowStart();
+    if (
+      winStart &&
+      u.bets &&
+      Object.keys(u.bets).length > 0 &&
+      (u.betsWindowStart || 0) < winStart
+    ) {
+      _refundBetsForNewWindow(winStart);
+      // 트랜잭션 commit 후 onValue가 다시 renderMain을 호출하므로 여기서는 일단 진행
+    }
+  }
   document.getElementById("main-coin-display").textContent =
     `🎳 ${u.balls || 0}`;
   document.getElementById("main-nick-display").textContent = currentNick;
@@ -98,14 +112,64 @@ function adjustBet(delta) {
   renderBetPanel();
 }
 
+// 새 운영 윈도우 진입 시 내 이전 라운드 베팅을 환불하고 초기화
+async function _refundBetsForNewWindow(winStart) {
+  if (!currentUser) return;
+  if (window._saveOverride) {
+    const u = store.users[currentUser];
+    if (!u || !u.bets) return;
+    const sum = Object.values(u.bets).reduce((a, b) => a + (b || 0), 0);
+    if (sum > 0) u.balls = (u.balls || 0) + sum;
+    u.bets = {};
+    u.betsWindowStart = winStart;
+    localStorage.setItem("snackbet_store", JSON.stringify(store));
+    if (sum > 0) toast(`새 라운드 시작 — 이전 베팅 ${sum}🎳 환불`, "");
+    return;
+  }
+  try {
+    let refunded = 0;
+    await window._runTransaction(
+      dbRef("store/users/" + currentUser),
+      (data) => {
+        if (!data) return;
+        if ((data.betsWindowStart || 0) >= winStart) return; // 이미 처리됨
+        const sum = Object.values(data.bets || {}).reduce(
+          (a, b) => a + (b || 0),
+          0,
+        );
+        refunded = sum;
+        if (sum > 0) data.balls = (data.balls || 0) + sum;
+        data.bets = {};
+        data.betsWindowStart = winStart;
+        return data;
+      },
+    );
+    if (refunded > 0) {
+      toast(`새 라운드 시작 — 이전 베팅 ${refunded}🎳 환불`, "");
+    }
+  } catch (e) {
+    console.warn("[betting] window refund failed:", e?.message);
+  }
+}
+
 async function placeBet() {
   const snackId = selectedSnackId;
   const newBet = betAmount;
+  const winStart = typeof getCurrentBettingWindowStart === "function"
+    ? getCurrentBettingWindowStart()
+    : null;
 
   if (window._saveOverride) {
     // localStorage 폴백: 기존 직접 변경 방식
     const u = store.users[currentUser];
     if (!u.bets) u.bets = {};
+    // 새 윈도우 진입이면 이전 베팅 환불
+    if (winStart && (u.betsWindowStart || 0) < winStart) {
+      const sum = Object.values(u.bets).reduce((a, b) => a + (b || 0), 0);
+      if (sum > 0) u.balls = (u.balls || 0) + sum;
+      u.bets = {};
+      u.betsWindowStart = winStart;
+    }
     const prevBet = u.bets[snackId] || 0;
     u.balls = (u.balls || 0) + prevBet - newBet;
     if (newBet === 0) delete u.bets[snackId];
@@ -126,6 +190,16 @@ async function placeBet() {
       dbRef("store/users/" + currentUser),
       (userData) => {
         if (!userData) return;
+        // 새 윈도우 진입이면 이전 베팅 환불 후 진행
+        if (winStart && (userData.betsWindowStart || 0) < winStart) {
+          const sum = Object.values(userData.bets || {}).reduce(
+            (a, b) => a + (b || 0),
+            0,
+          );
+          if (sum > 0) userData.balls = (userData.balls || 0) + sum;
+          userData.bets = {};
+          userData.betsWindowStart = winStart;
+        }
         const prevBet = (userData.bets || {})[snackId] || 0;
         const balls = userData.balls || 0;
         // 순 추가 비용이 잔여 볼보다 크면 abort
