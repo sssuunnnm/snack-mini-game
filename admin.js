@@ -64,6 +64,8 @@ function renderAdmin() {
   renderAdminExchange();
   renderAdminSlotPanel();
   renderAdminPvpSection();
+  renderNoticeSection();
+  renderAdminLogs();
 
   const qTypeEl = document.getElementById("new-q-type");
   if (qTypeEl)
