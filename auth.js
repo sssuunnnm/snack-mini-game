@@ -44,9 +44,34 @@ async function loginOrRegister() {
     return;
   }
 
-  const uid = window._anonUid;
+  // 인증 초기화가 아직 안 끝났으면 잠시 기다린다 (네트워크 느릴 때 첫 방문 케이스)
+  let uid = window._anonUid;
+  if (!uid && window._authReady) {
+    const btn = document.querySelector('button[onclick*="loginOrRegister"]');
+    if (btn) {
+      btn.disabled = true;
+      const prevLabel = btn.textContent;
+      btn.textContent = "인증 준비 중…";
+      try {
+        await Promise.race([
+          window._authReady,
+          new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 8000)),
+        ]);
+      } catch (_) {}
+      btn.disabled = false;
+      btn.textContent = prevLabel;
+    } else {
+      try {
+        await Promise.race([
+          window._authReady,
+          new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 8000)),
+        ]);
+      } catch (_) {}
+    }
+    uid = window._anonUid;
+  }
   if (!uid) {
-    toast("인증 오류가 발생했어요. 새로고침 후 다시 시도해주세요.", "error");
+    toast("인증 준비가 아직 끝나지 않았어요. 잠시 후 다시 시도해주세요.", "error");
     return;
   }
 
