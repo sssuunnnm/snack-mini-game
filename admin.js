@@ -2,7 +2,27 @@
 //  ADMIN
 // ============================
 function renderAdmin() {
-  document.getElementById("admin-betting-open").checked = store.bettingOpen;
+  const betChk = document.getElementById("admin-betting-open");
+  if (betChk) {
+    betChk.checked = !!store.bettingOpen;
+    const autoOn = !!store.settings?.bettingSchedule?.enabled;
+    betChk.disabled = autoOn;
+    const noteEl = document.getElementById("admin-betting-auto-note");
+    if (noteEl) {
+      noteEl.textContent = autoOn
+        ? "🔒 자동 운영 중 — 수동 토글은 비활성 (스케줄을 끄면 다시 활성화됩니다)"
+        : "OFF 시 베팅 마감";
+    }
+  }
+
+  const betSchedEl = document.getElementById("admin-betting-schedule");
+  if (betSchedEl && typeof renderScheduleEditor === "function") {
+    betSchedEl.innerHTML = renderScheduleEditor(
+      "betting",
+      store.settings?.bettingSchedule,
+      "window",
+    );
+  }
 
   const snEl = document.getElementById("admin-snack-list");
   snEl.innerHTML =

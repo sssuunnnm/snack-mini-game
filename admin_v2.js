@@ -464,6 +464,7 @@ const ACTION_LABELS = {
   invite_code_clear: "초대코드 해제",
   horserace_schedule: "경마 자동운영",
   lottery_schedule: "복권 자동운영",
+  betting_schedule: "베팅 자동운영",
 };
 
 const CATEGORY_COLORS = {

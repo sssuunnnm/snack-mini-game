@@ -12,7 +12,7 @@ function renderMain() {
   document.getElementById("main-nick-display").textContent = currentNick;
 
   const sb = document.getElementById("status-bar");
-  sb.innerHTML = store.bettingOpen
+  sb.innerHTML = isBettingOpen()
     ? '<div class="status-banner status-open">✅ 베팅 진행 중</div>'
     : '<div class="status-banner status-closed">🔒 베팅 마감</div>';
 
@@ -55,12 +55,12 @@ function renderMain() {
     })
     .join("");
 
-  if (selectedSnackId && store.bettingOpen) renderBetPanel();
+  if (selectedSnackId && isBettingOpen()) renderBetPanel();
   else document.getElementById("bet-panel").style.display = "none";
 }
 
 function selectSnack(id) {
-  if (!store.bettingOpen) {
+  if (!isBettingOpen()) {
     toast("베팅이 마감되었습니다", "error");
     return;
   }
