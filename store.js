@@ -1,0 +1,400 @@
+// ============================
+//  DATA STORE
+// ============================
+// 기본 게임 토글 — 기존 게임은 ON, 미구현 게임은 OFF
+const DEFAULT_GAME_TOGGLES = {
+  snack: true,
+  holdjak: true,
+  slot: true,
+  pvp: true,
+  roulette: false,
+  horserace: false,
+  lottery: false,
+  stock: false,
+};
+
+let store = {
+  bettingOpen: true,
+  surveyQuestions: [],
+  snacks: [],
+  users: {},
+  holdjak: {
+    round: 1,
+    open: false,
+    result: null,
+    pendingResult: null,
+    openedAt: null,
+    history: [],
+  },
+  slot: { lastPlayed: {} },
+  pvp: {},
+  jackpot: null,
+  exchange: { startedAt: null, intervalMin: 10, rates: [100, 200, 500] },
+  gameToggles: { ...DEFAULT_GAME_TOGGLES },
+  roulette: { round: 0, status: "idle", result: null, history: [] },
+  horserace: { round: 0, status: "idle", horses: [], winner: null, history: [] },
+  lottery: {
+    round: 0,
+    status: "idle",
+    numbers: [],
+    payouts: { 6: 500, 5: 50, 4: 10, 3: 3 },
+    ticketPrice: 5,
+    history: [],
+  },
+  stockMarket: { assets: [], lastUpdated: null, volatility: 0.15 },
+};
+
+// 게임 ON/OFF 조회 헬퍼 — store.gameToggles에 키가 없으면 기본값 사용
+function isGameOn(key) {
+  const t = store.gameToggles || {};
+  if (t[key] === undefined) return DEFAULT_GAME_TOGGLES[key] !== false;
+  return !!t[key];
+}
+
+let currentUser = null; // Firebase anonymous UID — DB 키
+let currentNick = null; // 표시용 닉네임
+let _unsub = null;
+
+// ============================
+//  FIREBASE
+// ============================
+function waitFirebase(cb) {
+  if (window._firebaseReady) cb();
+  else window.addEventListener("firebaseReady", cb, { once: true });
+}
+
+function dbRef(path) {
+  return window._ref(window._db, path);
+}
+
+async function saveStore() {
+  await window._set(dbRef("store"), store);
+}
+
+function checkFirebaseConfig() {
+  if (typeof window._db === "undefined") return false;
+  try {
+    const url = window._db.app.options.databaseURL;
+    if (!url || url.includes("YOUR_PROJECT")) return false;
+  } catch (e) {
+    return false;
+  }
+  return true;
+}
+
+function startSync() {
+  if (_unsub) _unsub();
+  _unsub = window._onValue(dbRef("store"), (snap) => {
+    const val = snap.val();
+    if (!val) return;
+
+    const prevHjOpen = store.holdjak?.open;
+
+    store = val;
+    store.users = store.users || {};
+    store.snacks = val.snacks
+      ? Array.isArray(val.snacks)
+        ? val.snacks
+        : Object.values(val.snacks)
+      : [];
+    store.surveyQuestions = val.surveyQuestions
+      ? Array.isArray(val.surveyQuestions)
+        ? val.surveyQuestions
+        : Object.values(val.surveyQuestions)
+      : [];
+    store.holdjak = val.holdjak || {
+      round: 1,
+      open: false,
+      result: null,
+      pendingResult: null,
+      openedAt: null,
+      history: [],
+    };
+    store.slot = val.slot || { lastPlayed: {} };
+    store.pvp = val.pvp || {};
+    store.jackpot = val.jackpot || null;
+    store.exchange = val.exchange || {
+      startedAt: null,
+      intervalMin: 10,
+      rates: [100, 200, 500],
+    };
+    store.gameToggles = { ...DEFAULT_GAME_TOGGLES, ...(val.gameToggles || {}) };
+    store.roulette = val.roulette || {
+      round: 0,
+      status: "idle",
+      result: null,
+      history: [],
+    };
+    store.horserace = val.horserace || {
+      round: 0,
+      status: "idle",
+      horses: [],
+      winner: null,
+      history: [],
+    };
+    store.lottery = val.lottery || {
+      round: 0,
+      status: "idle",
+      numbers: [],
+      payouts: { 6: 500, 5: 50, 4: 10, 3: 3 },
+      ticketPrice: 5,
+      history: [],
+    };
+    store.stockMarket = val.stockMarket || {
+      assets: [],
+      lastUpdated: null,
+      volatility: 0.15,
+    };
+
+    if (store.holdjak.open && store.holdjak.openedAt) {
+      if (!prevHjOpen) {
+        hjCountdownRunning = false;
+        if (hjCountdownTimer) {
+          clearInterval(hjCountdownTimer);
+          hjCountdownTimer = null;
+        }
+      }
+      startCountdown();
+    } else {
+      if (hjCountdownTimer) {
+        clearInterval(hjCountdownTimer);
+        hjCountdownTimer = null;
+      }
+      hjCountdownRunning = false;
+    }
+
+    const active = document.querySelector(".page.active");
+    if (!active) return;
+    const id = active.id;
+
+    if (currentUser) {
+      const coins = store.users[currentUser]?.coins ?? 0;
+      if (coins < 10 && id !== "page-rescue") {
+        showTab("rescue");
+        return;
+      }
+    }
+
+    if (currentUser) {
+      if (id === "page-main") renderMain();
+      else if (id === "page-my") renderMy();
+      else if (id === "page-board") renderBoard();
+      else if (id === "page-holdjak") renderHoldjak();
+      else if (id === "page-slot") renderSlot();
+      else if (id === "page-pvp") {
+        renderPvp();
+        checkPvpTurn();
+      } else if (id === "page-exchange") renderExchange();
+      else if (id === "page-rescue") renderRescue();
+      else if (id === "page-roulette") renderRoulette();
+      else if (id === "page-horserace") renderHorserace();
+      else if (id === "page-lottery") renderLottery();
+      else if (id === "page-stock") renderStock();
+    }
+    if (id === "page-admin") renderAdmin();
+
+    checkJackpotBanner();
+  });
+}
+
+// ============================
+//  NOTICES SYNC (root level, store와 별도)
+// ============================
+let _noticesUnsub = null;
+window._notices = {};
+
+function startNoticesSync() {
+  if (_noticesUnsub) return;
+  _noticesUnsub = window._onValue(dbRef("notices"), (snap) => {
+    window._notices = snap.val() || {};
+    if (typeof renderNoticeBanner === "function") renderNoticeBanner();
+    const active = document.querySelector(".page.active");
+    if (active?.id === "page-admin" && typeof renderNoticeSection === "function") {
+      renderNoticeSection();
+    }
+  });
+}
+
+// ============================
+//  ADMIN LOGS SYNC (root level, store와 별도)
+// ============================
+let _adminLogsUnsub = null;
+window._adminLogs = {};
+
+function startAdminLogsSync() {
+  if (_adminLogsUnsub) return;
+  _adminLogsUnsub = window._onValue(dbRef("adminLogs"), (snap) => {
+    window._adminLogs = snap.val() || {};
+    const active = document.querySelector(".page.active");
+    if (active?.id === "page-admin" && typeof renderAdminLogs === "function") {
+      renderAdminLogs();
+    }
+  });
+}
+
+// ============================
+//  FIREBASE INIT
+// ============================
+window.addEventListener("DOMContentLoaded", () => {
+  waitFirebase(async () => {
+    if (!checkFirebaseConfig()) {
+      useFallback();
+      return;
+    }
+    // 익명 로그인으로 브라우저 고유 UID 확보 (다중 계정 방지)
+    try {
+      if (!window._auth.currentUser) {
+        await window._signInAnon(window._auth);
+      }
+      window._anonUid = window._auth.currentUser?.uid || null;
+    } catch (e) {
+      console.warn("[auth] 익명 로그인 실패:", e);
+      window._anonUid = null;
+    }
+    startSync();
+    startNoticesSync();
+    startAdminLogsSync();
+  });
+});
+
+function useFallback() {
+  const saved = JSON.parse(localStorage.getItem("snackbet_store") || "null");
+  if (saved) {
+    store = saved;
+    // 기본 토글 채우기 (구버전 저장 데이터 호환)
+    store.gameToggles = { ...DEFAULT_GAME_TOGGLES, ...(saved.gameToggles || {}) };
+  } else {
+    store = {
+      bettingOpen: true,
+      surveyQuestions: [
+        { id: 1, text: "오늘 아침밥을 먹었나요?", type: "yesno", answer: "예" },
+        { id: 2, text: "지금 배가 고프신가요?", type: "yesno", answer: "예" },
+      ],
+      snacks: [
+        { id: 1, name: "마카롱", emoji: "🧁", count: 3 },
+        { id: 2, name: "쿠키", emoji: "🍪", count: 5 },
+      ],
+      users: {},
+      holdjak: {
+        round: 1,
+        open: false,
+        result: null,
+        pendingResult: null,
+        openedAt: null,
+        history: [],
+      },
+      slot: { lastPlayed: {} },
+      pvp: {},
+      jackpot: null,
+      exchange: { startedAt: null, intervalMin: 10, rates: [100, 200, 500] },
+      gameToggles: { ...DEFAULT_GAME_TOGGLES },
+    };
+    localStorage.setItem("snackbet_store", JSON.stringify(store));
+  }
+  // Firebase 없는 환경에서는 localStorage에서 UID 복원 (또는 신규 생성)
+  let uid = localStorage.getItem("snackbet_uid");
+  if (!uid) {
+    uid = "local_" + Date.now() + "_" + Math.random().toString(36).slice(2, 9);
+    localStorage.setItem("snackbet_uid", uid);
+  }
+  window._anonUid = uid;
+  window._saveOverride = true;
+
+  // notices 복원 (localStorage)
+  const savedNotices = JSON.parse(
+    localStorage.getItem("snackbet_notices") || "null"
+  );
+  window._notices = savedNotices || {};
+  if (typeof renderNoticeBanner === "function") renderNoticeBanner();
+
+  // adminLogs 복원 (localStorage)
+  const savedLogs = JSON.parse(
+    localStorage.getItem("snackbet_adminLogs") || "null"
+  );
+  window._adminLogs = savedLogs || {};
+}
+
+// ============================
+//  PRESENCE
+// ============================
+window._onlinePresence = {}; // { uid: { nick, lastActive } } — 실시간 온라인 현황
+
+let _presenceConnUnsub = null; // .info/connected 리스너 해제 함수
+let _presenceWatchUnsub = null; // presence/ 전체 리스너 해제 함수
+let _heartbeatTimer = null;
+
+/**
+ * 로그인 후 호출. Firebase .info/connected 를 감시해
+ * 연결될 때마다 onDisconnect + presence 쓰기를 수행한다.
+ * 30초마다 lastActive를 갱신(하트비트)해 비정상 종료를 감지한다.
+ */
+function startPresence(uid, nick) {
+  if (window._saveOverride) return; // fallback 모드: 건너뜀
+
+  const connRef = dbRef(".info/connected");
+  const presRef = dbRef(`presence/${uid}`);
+
+  // 기존 리스너·타이머 정리
+  if (_presenceConnUnsub) { _presenceConnUnsub(); _presenceConnUnsub = null; }
+  if (_heartbeatTimer) { clearInterval(_heartbeatTimer); _heartbeatTimer = null; }
+
+  // Firebase 연결 상태 감시
+  // .info/connected 가 true 가 될 때마다 (최초 연결, 재연결 포함) 실행
+  _presenceConnUnsub = window._onValue(connRef, async (snap) => {
+    if (!snap.val()) return; // 아직 오프라인 — 대기
+
+    try {
+      // ① 먼저 disconnect 핸들러 등록 (서버가 먼저 알아야 함)
+      await window._onDisconnect(presRef).remove();
+      // ② 온라인 presence 기록
+      await window._set(presRef, { nick, lastActive: Date.now() });
+    } catch (e) {
+      console.warn("[presence] 쓰기 실패:", e);
+    }
+  });
+
+  // 하트비트: 30초마다 lastActive 갱신 (비정상 종료 감지용)
+  _heartbeatTimer = setInterval(() => {
+    if (window._auth?.currentUser) {
+      window._update(presRef, { lastActive: Date.now() }).catch(() => {});
+    }
+  }, 30_000);
+}
+
+/**
+ * presence/ 노드 전체를 구독해 window._onlinePresence 를 최신 상태로 유지한다.
+ * board 페이지와 admin 페이지가 열려 있으면 자동으로 다시 렌더링한다.
+ * 중복 호출 안전 (이미 구독 중이면 재호출 무시).
+ */
+function watchPresence() {
+  if (_presenceWatchUnsub) return;
+
+  _presenceWatchUnsub = window._onValue(dbRef("presence"), (snap) => {
+    window._onlinePresence = snap.val() || {};
+
+    const active = document.querySelector(".page.active");
+    if (!active) return;
+    if (active.id === "page-board") renderBoard();
+    if (active.id === "page-admin") renderAdmin();
+  });
+}
+
+/**
+ * 로그아웃 시 호출 (현재 로그아웃 기능은 없으나 향후 확장용).
+ * onDisconnect 핸들러는 Firebase 서버에 이미 등록돼 있으므로
+ * 브라우저가 닫히면 자동으로 presence 가 삭제된다.
+ */
+function stopPresence() {
+  if (_presenceConnUnsub) { _presenceConnUnsub(); _presenceConnUnsub = null; }
+  if (_presenceWatchUnsub) { _presenceWatchUnsub(); _presenceWatchUnsub = null; }
+  if (_heartbeatTimer) { clearInterval(_heartbeatTimer); _heartbeatTimer = null; }
+}
+
+const _origSaveStore = saveStore;
+window._patchedSave = async function () {
+  if (window._saveOverride) {
+    localStorage.setItem("snackbet_store", JSON.stringify(store));
+  } else {
+    await saveStore();
+  }
+};
