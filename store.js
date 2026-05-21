@@ -175,6 +175,23 @@ function startNoticesSync() {
 }
 
 // ============================
+//  ADMIN LOGS SYNC (root level, store와 별도)
+// ============================
+let _adminLogsUnsub = null;
+window._adminLogs = {};
+
+function startAdminLogsSync() {
+  if (_adminLogsUnsub) return;
+  _adminLogsUnsub = window._onValue(dbRef("adminLogs"), (snap) => {
+    window._adminLogs = snap.val() || {};
+    const active = document.querySelector(".page.active");
+    if (active?.id === "page-admin" && typeof renderAdminLogs === "function") {
+      renderAdminLogs();
+    }
+  });
+}
+
+// ============================
 //  FIREBASE INIT
 // ============================
 window.addEventListener("DOMContentLoaded", () => {
@@ -195,6 +212,7 @@ window.addEventListener("DOMContentLoaded", () => {
     }
     startSync();
     startNoticesSync();
+    startAdminLogsSync();
   });
 });
 
@@ -247,6 +265,12 @@ function useFallback() {
   );
   window._notices = savedNotices || {};
   if (typeof renderNoticeBanner === "function") renderNoticeBanner();
+
+  // adminLogs 복원 (localStorage)
+  const savedLogs = JSON.parse(
+    localStorage.getItem("snackbet_adminLogs") || "null"
+  );
+  window._adminLogs = savedLogs || {};
 }
 
 // ============================

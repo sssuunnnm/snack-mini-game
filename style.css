@@ -1028,6 +1028,63 @@ body.has-notice header {
   resize: vertical;
 }
 
+/* ============================
+   ADMIN LOGS (실시간 관리자 로그)
+   ============================ */
+.admin-log-filters {
+  display: flex;
+  gap: 0.3rem;
+  overflow-x: auto;
+  padding-bottom: 0.3rem;
+  scrollbar-width: none;
+}
+.admin-log-filters::-webkit-scrollbar {
+  display: none;
+}
+.admin-log-list {
+  max-height: 420px;
+  overflow-y: auto;
+}
+.admin-log-row {
+  display: grid;
+  grid-template-columns: 64px auto 1fr 70px;
+  gap: 0.4rem;
+  align-items: center;
+  padding: 0.5rem 0.2rem;
+  border-bottom: 1px solid var(--border);
+}
+.admin-log-row:last-child {
+  border-bottom: none;
+}
+.admin-log-time {
+  font-size: 0.65rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.admin-log-tag {
+  display: inline-block;
+  padding: 0.15rem 0.4rem;
+  border-radius: 6px;
+  font-size: 0.65rem;
+  font-weight: 800;
+  white-space: nowrap;
+  text-align: center;
+}
+.admin-log-detail {
+  font-size: 0.78rem;
+  line-height: 1.4;
+  word-break: break-word;
+  min-width: 0;
+}
+.admin-log-admin {
+  font-size: 0.65rem;
+  color: var(--text-muted);
+  text-align: right;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* ± 조정 버튼 (admin users) */
 .adj-btn {
   width: 24px;

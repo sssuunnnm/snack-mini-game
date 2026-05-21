@@ -234,9 +234,17 @@ async function logAdminAction(action, detail) {
   };
 
   if (window._saveOverride) {
-    if (!store.adminLogs) store.adminLogs = {};
-    store.adminLogs[logId] = entry;
-    localStorage.setItem("snackbet_store", JSON.stringify(store));
+    if (!window._adminLogs) window._adminLogs = {};
+    window._adminLogs[logId] = entry;
+    localStorage.setItem(
+      "snackbet_adminLogs",
+      JSON.stringify(window._adminLogs)
+    );
+    // 어드민 페이지가 활성이면 즉시 갱신
+    const active = document.querySelector(".page.active");
+    if (active?.id === "page-admin" && typeof renderAdminLogs === "function") {
+      renderAdminLogs();
+    }
     return;
   }
 
@@ -345,15 +353,127 @@ async function adminAdjustBalls(uid) {
 }
 
 // ============================
-//  실시간 관리자 로그 (작업 6번에서 구현)
+//  실시간 관리자 로그
 // ============================
+const LOG_FILTERS = [
+  { key: "all", label: "전체", emoji: "📋" },
+  { key: "user", label: "코인·볼", emoji: "💰" },
+  { key: "game", label: "게임", emoji: "🎰" },
+  { key: "notice", label: "공지", emoji: "📢" },
+  { key: "etc", label: "기타", emoji: "🔧" },
+];
+
+const ACTION_LABELS = {
+  coin_set: "코인 설정",
+  coin_adjust: "코인 ±",
+  balls_set: "볼 설정",
+  balls_adjust: "볼 ±",
+  user_remove: "유저 삭제",
+  notice_send: "공지 발송",
+  notice_off: "공지 비활성",
+  notice_delete: "공지 삭제",
+};
+
+const CATEGORY_COLORS = {
+  user: "var(--coin)",
+  game: "var(--accent3)",
+  notice: "var(--accent)",
+  etc: "var(--text-muted)",
+};
+
+function getLogCategory(action) {
+  if (!action) return "etc";
+  if (
+    action.startsWith("coin_") ||
+    action.startsWith("balls_") ||
+    action === "user_remove"
+  )
+    return "user";
+  if (action.startsWith("notice_")) return "notice";
+  if (
+    /^(roulette|horserace|lottery|stock|holdjak|slot|pvp|exchange|snack|bet)/.test(
+      action
+    )
+  )
+    return "game";
+  return "etc";
+}
+
+let _adminLogFilter = "all";
+
+function setAdminLogFilter(key) {
+  _adminLogFilter = key;
+  renderAdminLogs();
+}
+
 function renderAdminLogs() {
   const el = document.getElementById("admin-logs-panel");
   if (!el) return;
+
+  const logs = window._adminLogs || {};
+  const entries = Object.entries(logs)
+    .map(([id, log]) => ({ id, ...log }))
+    .sort((a, b) => (b.ts || 0) - (a.ts || 0));
+
+  const counts = {};
+  LOG_FILTERS.forEach((f) => {
+    counts[f.key] =
+      f.key === "all"
+        ? entries.length
+        : entries.filter((l) => getLogCategory(l.action) === f.key).length;
+  });
+
+  const filtered =
+    _adminLogFilter === "all"
+      ? entries
+      : entries.filter((l) => getLogCategory(l.action) === _adminLogFilter);
+  const displayed = filtered.slice(0, 50);
+
+  const filterBtns = LOG_FILTERS.map((f) => {
+    const isActive = _adminLogFilter === f.key;
+    return `
+      <button onclick="setAdminLogFilter('${f.key}')"
+        style="flex:0 0 auto;padding:0.35rem 0.6rem;border-radius:8px;
+          border:1px solid ${isActive ? "var(--accent2)" : "var(--border)"};
+          background:${isActive ? "rgba(255,209,102,0.15)" : "var(--surface2)"};
+          color:${isActive ? "var(--accent2)" : "var(--text-muted)"};
+          font-size:0.72rem;font-weight:800;cursor:pointer;white-space:nowrap">
+        ${f.emoji} ${f.label}${counts[f.key] ? ` (${counts[f.key]})` : ""}
+      </button>`;
+  }).join("");
+
+  const rowsHtml = displayed.length
+    ? displayed
+        .map((log) => {
+          const cat = getLogCategory(log.action);
+          const color = CATEGORY_COLORS[cat];
+          const actionLabel = ACTION_LABELS[log.action] || log.action || "?";
+          const dt = new Date(log.ts || 0);
+          const timeStr = dt.toLocaleString("ko-KR", {
+            month: "numeric",
+            day: "numeric",
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: false,
+          });
+          return `
+        <div class="admin-log-row">
+          <div class="admin-log-time">${timeStr}</div>
+          <div class="admin-log-tag" style="background:${color};color:var(--bg)">${escHtml(actionLabel)}</div>
+          <div class="admin-log-detail">${escHtml(log.detail || "")}</div>
+          <div class="admin-log-admin" title="${escHtml(log.admin || "")}">${escHtml(log.admin || "")}</div>
+        </div>`;
+        })
+        .join("")
+    : `<div style="color:var(--text-muted);font-size:0.78rem;text-align:center;padding:1rem">
+        ${entries.length === 0 ? "아직 기록된 액션이 없습니다" : "이 필터에 맞는 기록이 없습니다"}
+      </div>`;
+
   el.innerHTML = `
-    <div style="color:var(--text-muted);font-size:0.82rem;text-align:center;
-      padding:1.25rem 0.5rem;line-height:1.6">
-      🚧 관리자 액션 로그는 곧 추가됩니다<br>
-      <span style="font-size:0.72rem">코인 조정 · 게임 진행 · 공지 발송 기록 표시</span>
-    </div>`;
+    <div class="admin-log-filters">${filterBtns}</div>
+    <div style="font-size:0.68rem;color:var(--text-muted);margin:0.4rem 0 0.3rem">
+      ${filtered.length}건 중 ${displayed.length}건 표시 · 최신순
+    </div>
+    <div class="admin-log-list">${rowsHtml}</div>
+    ${filtered.length > 50 ? `<div style="font-size:0.66rem;color:var(--text-muted);text-align:center;margin-top:0.4rem">최신 50건만 표시</div>` : ""}`;
 }
