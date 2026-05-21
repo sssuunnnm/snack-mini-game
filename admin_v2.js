@@ -69,6 +69,133 @@ function renderNoticeSection() {
 }
 
 // ============================
+//  관리자 로그 (쓰기 헬퍼)
+// ============================
+function getAdminId() {
+  return window._auth?.currentUser?.email || "관리자";
+}
+
+async function logAdminAction(action, detail) {
+  const logId = Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+  const entry = {
+    action,
+    detail,
+    ts: Date.now(),
+    admin: getAdminId(),
+  };
+
+  if (window._saveOverride) {
+    if (!store.adminLogs) store.adminLogs = {};
+    store.adminLogs[logId] = entry;
+    localStorage.setItem("snackbet_store", JSON.stringify(store));
+    return;
+  }
+
+  try {
+    await window._set(dbRef(`adminLogs/${logId}`), entry);
+  } catch (e) {
+    console.warn("[adminLog] failed:", e?.message);
+  }
+}
+
+// ============================
+//  유저 코인/볼 ± 조정 (delta)
+// ============================
+async function adminAdjustCoins(uid) {
+  const u = store.users[uid];
+  if (!u) return;
+  const nick = u.nick || uid;
+  const cur = u.coins || 0;
+  const input = prompt(
+    `${nick}의 코인 조정량을 입력하세요\n양수=추가, 음수=차감\n현재: 🪙 ${cur}`
+  );
+  if (input === null) return;
+  const delta = parseInt(input);
+  if (isNaN(delta)) {
+    toast("올바른 숫자를 입력해주세요", "error");
+    return;
+  }
+  if (delta === 0) {
+    toast("0은 변경할 값이 없어요", "");
+    return;
+  }
+
+  if (window._saveOverride) {
+    const next = Math.max(0, cur + delta);
+    store.users[uid].coins = next;
+    localStorage.setItem("snackbet_store", JSON.stringify(store));
+    await logAdminAction("coin_adjust", `${nick}: ${delta > 0 ? "+" : ""}${delta} → 🪙 ${next}`);
+    toast(`${nick} 🪙 ${cur} → ${next}`, "success");
+    renderAdminUsers();
+    return;
+  }
+
+  try {
+    const tx = await window._runTransaction(
+      dbRef("store/users/" + uid),
+      (userData) => {
+        if (!userData) return;
+        userData.coins = Math.max(0, (userData.coins || 0) + delta);
+        return userData;
+      }
+    );
+    if (!tx.committed) throw new Error("트랜잭션 실패");
+    const next = tx.snapshot.val().coins;
+    await logAdminAction("coin_adjust", `${nick}: ${delta > 0 ? "+" : ""}${delta} → 🪙 ${next}`);
+    toast(`${nick} 🪙 → ${next}`, "success");
+  } catch (e) {
+    toast("코인 조정 실패", "error");
+  }
+}
+
+async function adminAdjustBalls(uid) {
+  const u = store.users[uid];
+  if (!u) return;
+  const nick = u.nick || uid;
+  const cur = u.balls || 0;
+  const input = prompt(
+    `${nick}의 볼 조정량을 입력하세요\n양수=추가, 음수=차감\n현재: 🎳 ${cur}`
+  );
+  if (input === null) return;
+  const delta = parseInt(input);
+  if (isNaN(delta)) {
+    toast("올바른 숫자를 입력해주세요", "error");
+    return;
+  }
+  if (delta === 0) {
+    toast("0은 변경할 값이 없어요", "");
+    return;
+  }
+
+  if (window._saveOverride) {
+    const next = Math.max(0, cur + delta);
+    store.users[uid].balls = next;
+    localStorage.setItem("snackbet_store", JSON.stringify(store));
+    await logAdminAction("balls_adjust", `${nick}: ${delta > 0 ? "+" : ""}${delta} → 🎳 ${next}`);
+    toast(`${nick} 🎳 ${cur} → ${next}`, "success");
+    renderAdminUsers();
+    return;
+  }
+
+  try {
+    const tx = await window._runTransaction(
+      dbRef("store/users/" + uid),
+      (userData) => {
+        if (!userData) return;
+        userData.balls = Math.max(0, (userData.balls || 0) + delta);
+        return userData;
+      }
+    );
+    if (!tx.committed) throw new Error("트랜잭션 실패");
+    const next = tx.snapshot.val().balls;
+    await logAdminAction("balls_adjust", `${nick}: ${delta > 0 ? "+" : ""}${delta} → 🎳 ${next}`);
+    toast(`${nick} 🎳 → ${next}`, "success");
+  } catch (e) {
+    toast("볼 조정 실패", "error");
+  }
+}
+
+// ============================
 //  실시간 관리자 로그 (작업 6번에서 구현)
 // ============================
 function renderAdminLogs() {

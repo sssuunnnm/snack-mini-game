@@ -155,13 +155,18 @@ async function removeSnack(i) {
   await window._set(dbRef("store/snacks"), newSnacks);
 }
 async function removeUser(uid) {
+  const displayNick = store.users[uid]?.nick || uid;
   if (window._saveOverride) {
     delete store.users[uid];
     localStorage.setItem("snackbet_store", JSON.stringify(store));
+    if (typeof logAdminAction === "function")
+      await logAdminAction("user_remove", `유저 삭제: ${displayNick}`);
     renderAdminUsers();
     return;
   }
   await window._remove(dbRef("store/users/" + uid));
+  if (typeof logAdminAction === "function")
+    await logAdminAction("user_remove", `유저 삭제: ${displayNick}`);
 }
 
 // ============================
@@ -192,12 +197,12 @@ function renderAdminUsers() {
 
   document.getElementById("admin-users-table").innerHTML = `
     <!-- 헤더 -->
-    <div style="display:grid;grid-template-columns:1fr 52px 52px 52px 60px;gap:0.3rem;
+    <div style="display:grid;grid-template-columns:1fr 76px 76px 38px 48px;gap:0.3rem;
       padding:0.4rem 0.5rem;font-size:0.68rem;color:var(--text-muted);font-weight:800;
       border-bottom:1px solid var(--border);text-transform:uppercase;letter-spacing:0.05em">
       <div>닉네임</div>
-      <div style="text-align:center">코인</div><div style="text-align:center">볼</div>
-      <div style="text-align:center">베팅볼</div><div></div>
+      <div style="text-align:center">코인 ±</div><div style="text-align:center">볼 ±</div>
+      <div style="text-align:center">베팅</div><div></div>
     </div>
     ${entries
       .map(([uid, u]) => {
@@ -208,24 +213,26 @@ function renderAdminUsers() {
           .map((s) => `${s.emoji}${u.bets[s.id]}`)
           .join(" ");
         return `
-        <div style="display:grid;grid-template-columns:1fr 52px 52px 52px 60px;gap:0.3rem;
+        <div style="display:grid;grid-template-columns:1fr 76px 76px 38px 48px;gap:0.3rem;
           padding:0.55rem 0.5rem;border-bottom:1px solid var(--border);align-items:center"
           id="user-row-${uid}">
           <div>
             <div style="font-weight:800;font-size:0.88rem">${displayNick}</div>
             ${betDetail ? `<div style="font-size:0.68rem;color:var(--text-muted);margin-top:0.1rem">${betDetail}</div>` : ""}
           </div>
-          <div style="text-align:center">
+          <div style="display:flex;align-items:center;gap:2px;justify-content:center">
             <input type="number" value="${u.coins || 0}" min="0"
               style="width:44px;padding:0.25rem 0.3rem;background:var(--surface2);border:1px solid var(--border);
                 border-radius:6px;color:var(--text);font-size:0.8rem;text-align:center;outline:none"
               onchange="adminSetCoins('${uid}', this.value)">
+            <button class="adj-btn" title="±조정" onclick="adminAdjustCoins('${uid}')">±</button>
           </div>
-          <div style="text-align:center">
+          <div style="display:flex;align-items:center;gap:2px;justify-content:center">
             <input type="number" value="${u.balls || 0}" min="0"
               style="width:44px;padding:0.25rem 0.3rem;background:var(--surface2);border:1px solid var(--border);
                 border-radius:6px;color:var(--text);font-size:0.8rem;text-align:center;outline:none"
               onchange="adminSetBalls('${uid}', this.value)">
+            <button class="adj-btn" title="±조정" onclick="adminAdjustBalls('${uid}')">±</button>
           </div>
           <div style="text-align:center;font-size:0.82rem;color:var(--accent)">${betTotal || "-"}</div>
           <div style="text-align:right">
@@ -259,9 +266,13 @@ async function adminSetCoins(uid, val) {
   const n = parseInt(val);
   if (isNaN(n) || n < 0) return;
   const displayNick = store.users[uid]?.nick || uid;
+  const prev = store.users[uid]?.coins || 0;
+  if (n === prev) return;
   if (window._saveOverride) {
     store.users[uid].coins = n;
     localStorage.setItem("snackbet_store", JSON.stringify(store));
+    if (typeof logAdminAction === "function")
+      await logAdminAction("coin_set", `${displayNick}: 🪙 ${prev} → ${n}`);
     toast(`${displayNick} 코인 → ${n}`, "success");
     renderAdminUsers();
     return;
@@ -279,6 +290,8 @@ async function adminSetCoins(uid, val) {
       }
     );
     if (!txResult.committed) throw new Error("트랜잭션 실패");
+    if (typeof logAdminAction === "function")
+      await logAdminAction("coin_set", `${displayNick}: 🪙 ${prev} → ${n}`);
     toast(`${displayNick} 코인 → ${n}`, "success");
   } catch (err) {
     toast(err.message || "코인 설정 실패", "error");
@@ -289,9 +302,13 @@ async function adminSetBalls(uid, val) {
   const n = parseInt(val);
   if (isNaN(n) || n < 0) return;
   const displayNick = store.users[uid]?.nick || uid;
+  const prev = store.users[uid]?.balls || 0;
+  if (n === prev) return;
   if (window._saveOverride) {
     store.users[uid].balls = n;
     localStorage.setItem("snackbet_store", JSON.stringify(store));
+    if (typeof logAdminAction === "function")
+      await logAdminAction("balls_set", `${displayNick}: 🎳 ${prev} → ${n}`);
     toast(`${displayNick} 볼 → ${n}`, "success");
     renderAdminUsers();
     return;
@@ -309,6 +326,8 @@ async function adminSetBalls(uid, val) {
       }
     );
     if (!txResult.committed) throw new Error("트랜잭션 실패");
+    if (typeof logAdminAction === "function")
+      await logAdminAction("balls_set", `${displayNick}: 🎳 ${prev} → ${n}`);
     toast(`${displayNick} 볼 → ${n}`, "success");
   } catch (err) {
     toast(err.message || "볼 설정 실패", "error");
