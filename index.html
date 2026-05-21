@@ -1,0 +1,684 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>🍿 간식 베팅</title>
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="firebase.js"></script>
+  </head>
+  <body>
+    <!-- LOGIN -->
+    <div class="page active" id="page-login">
+      <header>
+        <div class="logo">🍿 간식 베팅</div>
+        <div class="subtitle">베팅하고 간식을 노려라!</div>
+      </header>
+      <div class="container">
+        <div class="card">
+          <div class="card-title">👤 참가하기</div>
+          <div class="input-group">
+            <label>닉네임</label>
+            <input
+              type="text"
+              id="login-nick"
+              placeholder="귀여운 닉네임을 입력하세요"
+              maxlength="12"
+              oninput="toggleEmailField()"
+            />
+          </div>
+          <div class="input-group" id="email-field" style="display: none">
+            <label>이메일 (관리자 전용)</label>
+            <input
+              type="email"
+              id="login-email"
+              placeholder="admin@example.com"
+            />
+          </div>
+          <div class="input-group">
+            <label id="pw-label">비밀번호 (숫자 4자리)</label>
+            <input
+              type="password"
+              id="login-pw"
+              placeholder="비밀번호 입력"
+              inputmode="numeric"
+            />
+          </div>
+          <button class="btn btn-primary" onclick="loginOrRegister()">
+            참가 / 로그인
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- FORTUNE -->
+    <div class="page" id="page-fortune">
+      <header>
+        <div class="logo">🔮 오늘의 운세</div>
+        <div class="subtitle">카드를 한 장 골라 오늘의 운명을 확인하세요</div>
+      </header>
+      <div class="container">
+        <div
+          class="card"
+          style="text-align: center; padding: 1rem 1.5rem 0.5rem"
+        >
+          <div
+            style="
+              font-size: 0.78rem;
+              color: var(--text-muted);
+              line-height: 1.6;
+            "
+          >
+            ✨ 카드 한 장을 선택하면 오늘의 운세와 함께<br />코인이 지급됩니다.
+            신중하게 고르세요!
+          </div>
+        </div>
+        <div id="fortune-card-grid" class="fortune-grid"></div>
+      </div>
+      <!-- 결과 오버레이 -->
+      <div
+        id="fortune-result-overlay"
+        style="
+          display: none;
+          position: fixed;
+          inset: 0;
+          background: rgba(15, 14, 23, 0.92);
+          z-index: 500;
+          align-items: center;
+          justify-content: center;
+          padding: 1.5rem;
+        "
+      ></div>
+    </div>
+
+    <!-- MAIN (BETTING) -->
+    <div class="page" id="page-main">
+      <header><div class="logo">🎯 베팅</div></header>
+      <div id="status-bar"></div>
+      <div class="container pb-nav">
+        <div
+          class="card"
+          style="
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+          "
+        >
+          <div>
+            <div style="font-size: 0.8rem; color: var(--text-muted)">
+              내 잔여 볼
+            </div>
+            <div
+              style="
+                font-family: &quot;Jua&quot;, sans-serif;
+                font-size: 2rem;
+                color: var(--accent3);
+              "
+              id="main-coin-display"
+            >
+              🎳 0
+            </div>
+          </div>
+          <div style="text-align: right">
+            <div style="font-size: 0.75rem; color: var(--text-muted)">
+              참가자
+            </div>
+            <div
+              style="font-size: 1.1rem; font-weight: 800"
+              id="main-nick-display"
+            >
+              -
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">🍩 간식 선택 & 베팅</div>
+          <div id="snack-list"></div>
+          <div id="bet-panel" style="display: none">
+            <div class="divider"></div>
+            <div
+              style="font-size: 0.85rem; font-weight: 700"
+              id="bet-panel-name"
+            ></div>
+            <div class="bet-controls">
+              <button class="bet-btn" onclick="adjustBet(-1)">−</button>
+              <div class="bet-num" id="bet-amount-display">0</div>
+              <button class="bet-btn" onclick="adjustBet(1)">+</button>
+              <button
+                class="btn btn-primary btn-sm"
+                onclick="placeBet()"
+                style="flex: 1; margin-left: 0.3rem"
+              >
+                베팅 확정
+              </button>
+            </div>
+            <div class="bet-remaining" id="bet-remaining-display"></div>
+          </div>
+        </div>
+        <div
+          class="card"
+          style="font-size: 0.78rem; color: var(--text-muted); line-height: 1.6"
+        >
+          💡 베팅 현황은 총 볼만 표시됩니다.<br />
+          ⚠️ 베팅은 관리자가 마감하기 전까지 변경 가능합니다.
+        </div>
+      </div>
+      <nav class="bottom-nav">
+        <button class="nav-btn active" onclick="showTab('main')"><span class="nav-icon">🎯</span>베팅</button>
+        <button class="nav-btn" onclick="showTab('rescue')"><span class="nav-icon">🆘</span>구조</button>
+        <button class="nav-btn" onclick="showTab('holdjak')"><span class="nav-icon">🎲</span>홀짝</button>
+        <button class="nav-btn" onclick="showTab('slot')"><span class="nav-icon">🎰</span>슬롯</button>
+        <button class="nav-btn" onclick="showTab('pvp')"><span class="nav-icon">✊</span>PvP</button>
+        <button class="nav-btn" onclick="showTab('exchange')"><span class="nav-icon">💱</span>환전소</button>
+        <button class="nav-btn" onclick="showTab('my')"><span class="nav-icon">🏆</span>리더보드</button>
+        <button class="nav-btn" onclick="showTab('board')"><span class="nav-icon">📊</span>현황판</button>
+      </nav>
+    </div>
+
+    <!-- MY STATUS -->
+    <div class="page" id="page-my">
+      <header><div class="logo">🏆 리더보드</div></header>
+      <div class="container pb-nav">
+        <div id="my-status-content"></div>
+      </div>
+      <nav class="bottom-nav">
+        <button class="nav-btn" onclick="showTab('main')"><span class="nav-icon">🎯</span>베팅</button>
+        <button class="nav-btn" onclick="showTab('rescue')"><span class="nav-icon">🆘</span>구조</button>
+        <button class="nav-btn" onclick="showTab('holdjak')"><span class="nav-icon">🎲</span>홀짝</button>
+        <button class="nav-btn" onclick="showTab('slot')"><span class="nav-icon">🎰</span>슬롯</button>
+        <button class="nav-btn" onclick="showTab('pvp')"><span class="nav-icon">✊</span>PvP</button>
+        <button class="nav-btn" onclick="showTab('exchange')"><span class="nav-icon">💱</span>환전소</button>
+        <button class="nav-btn active" onclick="showTab('my')"><span class="nav-icon">🏆</span>리더보드</button>
+        <button class="nav-btn" onclick="showTab('board')"><span class="nav-icon">📊</span>현황판</button>
+      </nav>
+    </div>
+
+    <!-- BOARD -->
+    <div class="page" id="page-board">
+      <header><div class="logo">📊 현황판</div></header>
+      <div class="container pb-nav">
+        <div id="board-content"></div>
+      </div>
+      <nav class="bottom-nav">
+        <button class="nav-btn" onclick="showTab('main')"><span class="nav-icon">🎯</span>베팅</button>
+        <button class="nav-btn" onclick="showTab('rescue')"><span class="nav-icon">🆘</span>구조</button>
+        <button class="nav-btn" onclick="showTab('holdjak')"><span class="nav-icon">🎲</span>홀짝</button>
+        <button class="nav-btn" onclick="showTab('slot')"><span class="nav-icon">🎰</span>슬롯</button>
+        <button class="nav-btn" onclick="showTab('pvp')"><span class="nav-icon">✊</span>PvP</button>
+        <button class="nav-btn" onclick="showTab('exchange')"><span class="nav-icon">💱</span>환전소</button>
+        <button class="nav-btn" onclick="showTab('my')"><span class="nav-icon">🏆</span>리더보드</button>
+        <button class="nav-btn active" onclick="showTab('board')"><span class="nav-icon">📊</span>현황판</button>
+      </nav>
+    </div>
+
+    <!-- ADMIN -->
+    <div class="page" id="page-admin">
+      <header>
+        <div class="logo">🔧 관리자</div>
+        <div class="subtitle">간식 베팅 설정</div>
+      </header>
+      <div class="container pb-nav">
+        <div class="card">
+          <div class="toggle-wrap">
+            <div>
+              <div style="font-weight: 800">베팅 수락 중</div>
+              <div style="font-size: 0.75rem; color: var(--text-muted)">
+                OFF 시 베팅 마감
+              </div>
+            </div>
+            <label class="toggle">
+              <input
+                type="checkbox"
+                id="admin-betting-open"
+                checked
+                onchange="toggleBetting()"
+              />
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="card admin-section">
+          <h3>👥 참가자</h3>
+          <div id="admin-users-summary"></div>
+        </div>
+
+        <div class="card admin-section">
+          <h3>🍩 간식 목록 설정</h3>
+          <div id="admin-snack-list"></div>
+          <div style="margin-top: 0.75rem">
+            <div class="input-group">
+              <label>간식 이름</label
+              ><input
+                type="text"
+                id="new-snack-name"
+                placeholder="예: 마카롱"
+              />
+            </div>
+            <div class="input-group">
+              <label>이모지</label
+              ><input
+                type="text"
+                id="new-snack-emoji"
+                placeholder="🧁"
+                maxlength="4"
+              />
+            </div>
+            <div class="input-group">
+              <label>개수</label
+              ><input
+                type="number"
+                id="new-snack-count"
+                placeholder="3"
+                min="1"
+              />
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="addSnack()">
+              + 간식 추가
+            </button>
+          </div>
+        </div>
+
+        <div class="card admin-section">
+          <h3>💱 환전소 관리</h3>
+          <div id="admin-exchange-section"></div>
+        </div>
+
+        <div class="card admin-section">
+          <h3>🎲 홀짝 관리</h3>
+          <div id="admin-hj-panel"></div>
+        </div>
+
+        <div class="card admin-section">
+          <h3>🎰 슬롯 배율 설정</h3>
+          <div id="admin-slot-panel"></div>
+        </div>
+
+        <div class="card admin-section">
+          <h3>✊ PvP 대결 관리</h3>
+          <div id="admin-pvp-panel"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ADMIN USERS -->
+    <div class="page" id="page-admin-users">
+      <header>
+        <div class="logo" style="font-size: 1.8rem">👥 사용자 관리</div>
+      </header>
+      <div class="container" style="padding-bottom: 1.5rem">
+        <button
+          class="btn btn-secondary btn-sm"
+          onclick="
+            showPage('admin');
+            renderAdmin();
+          "
+          style="width: auto; margin-bottom: 1rem"
+        >
+          ← 관리자 홈
+        </button>
+        <div id="admin-users-stats"></div>
+        <div class="card" style="padding: 0.5rem">
+          <div id="admin-users-table"></div>
+        </div>
+        <div
+          style="
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            text-align: center;
+            margin-top: 0.5rem;
+          "
+        >
+          잔여 코인·볼은 셀 클릭 후 직접 수정 가능
+        </div>
+      </div>
+    </div>
+
+    <!-- HOLDJAK -->
+    <div class="page" id="page-holdjak">
+      <header>
+        <div class="logo">🎲 홀짝</div>
+        <div class="subtitle" id="hj-round-label">라운드 1</div>
+      </header>
+      <div id="hj-status-bar"></div>
+      <div class="container pb-nav">
+        <div
+          class="card"
+          style="
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+          "
+        >
+          <div>
+            <div style="font-size: 0.8rem; color: var(--text-muted)">
+              내 잔여 코인
+            </div>
+            <div
+              style="
+                font-family: &quot;Jua&quot;, sans-serif;
+                font-size: 2rem;
+                color: var(--accent3);
+              "
+              id="hj-coin-display"
+            >
+              🪙 0
+            </div>
+          </div>
+          <div
+            style="
+              text-align: right;
+              font-size: 0.75rem;
+              color: var(--text-muted);
+            "
+            id="hj-mybets-summary"
+          ></div>
+        </div>
+        <div id="hj-result-banner" style="display: none"></div>
+        <div class="card" id="hj-countdown-card" style="display: none">
+          <div class="card-title">⏱️ 베팅 마감까지</div>
+          <div class="countdown-wrap">
+            <div class="countdown-num" id="hj-countdown-num">50</div>
+            <div class="countdown-bar-bg">
+              <div
+                class="countdown-bar-fill"
+                id="hj-countdown-bar"
+                style="width: 100%"
+              ></div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">📊 실시간 베팅 현황</div>
+          <div id="hj-live-status"></div>
+        </div>
+        <div class="card" id="hj-bet-card">
+          <div class="card-title">🎯 이번 라운드 베팅</div>
+          <div style="display: flex; gap: 0.6rem; margin-bottom: 1rem">
+            <button
+              class="btn"
+              id="hj-btn-odd"
+              style="
+                flex: 1;
+                background: rgba(255, 107, 53, 0.15);
+                border: 2px solid rgba(255, 107, 53, 0.3);
+                color: #ff6b35;
+                font-size: 1.1rem;
+                font-weight: 800;
+              "
+              onclick="selectHJ('odd')"
+            >
+              홀 🔥
+            </button>
+            <button
+              class="btn"
+              id="hj-btn-even"
+              style="
+                flex: 1;
+                background: rgba(255, 209, 102, 0.15);
+                border: 2px solid rgba(255, 209, 102, 0.3);
+                color: #ffd166;
+                font-size: 1.1rem;
+                font-weight: 800;
+              "
+              onclick="selectHJ('even')"
+            >
+              짝 ⚡
+            </button>
+          </div>
+          <div id="hj-choice-area" style="display: none">
+            <div
+              style="
+                font-size: 0.82rem;
+                color: var(--text-muted);
+                margin-bottom: 0.5rem;
+              "
+            >
+              베팅 볼 설정
+            </div>
+            <div class="bet-controls">
+              <button class="bet-btn" onclick="adjustHJBet(-1)">−</button>
+              <div class="bet-num" id="hj-bet-amount">0</div>
+              <button class="bet-btn" onclick="adjustHJBet(1)">+</button>
+              <button
+                class="btn btn-primary btn-sm"
+                onclick="placeHJBet()"
+                style="flex: 1; margin-left: 0.3rem"
+              >
+                확정
+              </button>
+            </div>
+            <div class="bet-remaining" id="hj-bet-remaining"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div
+            style="
+              display: flex;
+              align-items: center;
+              justify-content: space-between;
+              cursor: pointer;
+            "
+            onclick="toggleHJHistory()"
+          >
+            <div class="card-title" style="margin-bottom: 0">
+              📜 라운드 기록
+            </div>
+            <span
+              id="hj-history-toggle-icon"
+              style="font-size: 0.8rem; color: var(--text-muted)"
+              >▼ 펼치기</span
+            >
+          </div>
+          <div id="hj-history-latest" style="margin-top: 0.6rem"></div>
+          <div
+            id="hj-history-all"
+            style="display: none; margin-top: 0.4rem"
+          ></div>
+        </div>
+      </div>
+      <nav class="bottom-nav">
+        <button class="nav-btn" onclick="showTab('main')"><span class="nav-icon">🎯</span>베팅</button>
+        <button class="nav-btn" onclick="showTab('rescue')"><span class="nav-icon">🆘</span>구조</button>
+        <button class="nav-btn active" onclick="showTab('holdjak')"><span class="nav-icon">🎲</span>홀짝</button>
+        <button class="nav-btn" onclick="showTab('slot')"><span class="nav-icon">🎰</span>슬롯</button>
+        <button class="nav-btn" onclick="showTab('pvp')"><span class="nav-icon">✊</span>PvP</button>
+        <button class="nav-btn" onclick="showTab('exchange')"><span class="nav-icon">💱</span>환전소</button>
+        <button class="nav-btn" onclick="showTab('my')"><span class="nav-icon">🏆</span>리더보드</button>
+        <button class="nav-btn" onclick="showTab('board')"><span class="nav-icon">📊</span>현황판</button>
+      </nav>
+    </div>
+
+    <!-- SLOT -->
+    <div class="page" id="page-slot">
+      <header>
+        <div class="logo">🎰 슬롯머신</div>
+        <div class="subtitle">1코인으로 대박을 노려라!</div>
+      </header>
+      <div class="container pb-nav">
+        <div class="card" style="text-align: center">
+          <div style="font-size: 0.8rem; color: var(--text-muted)">
+            내 잔여 코인
+          </div>
+          <div
+            style="
+              font-family: &quot;Jua&quot;, sans-serif;
+              font-size: 2rem;
+              color: var(--coin);
+              margin-bottom: 1rem;
+            "
+            id="slot-coin"
+          >
+            🪙 0
+          </div>
+          <div
+            id="slot-reels"
+            style="
+              font-size: 3.5rem;
+              padding: 1.5rem 0.5rem;
+              letter-spacing: 0.2rem;
+              background: var(--surface2);
+              border-radius: 12px;
+              margin-bottom: 1rem;
+            "
+          >
+            🎰 🎰 🎰
+          </div>
+          <div style="margin-bottom:1rem">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.4rem">
+              <span style="font-size:0.78rem;color:var(--text-muted)">베팅 코인</span>
+              <span id="slot-bet-label" style="font-family:'Jua',sans-serif;font-size:1.2rem;color:var(--coin)">🪙 1</span>
+            </div>
+            <input type="range" id="slot-bet-slider" min="1" max="1" value="1"
+              style="width:100%;accent-color:var(--coin)"
+              oninput="document.getElementById('slot-bet-label').textContent='🪙 '+this.value">
+          </div>
+          <button
+            class="btn btn-accent"
+            onclick="spinSlot()"
+            id="slot-spin-btn"
+          >
+            🎰 돌리기
+          </button>
+        </div>
+        <div class="card">
+          <div class="card-title">💰 현재 배율표</div>
+          <div
+            id="slot-payout-table"
+            style="
+              display: grid;
+              grid-template-columns: 1fr 1fr;
+              gap: 0.4rem;
+              font-size: 0.78rem;
+            "
+          ></div>
+        </div>
+      </div>
+      <nav class="bottom-nav">
+        <button class="nav-btn" onclick="showTab('main')"><span class="nav-icon">🎯</span>베팅</button>
+        <button class="nav-btn" onclick="showTab('rescue')"><span class="nav-icon">🆘</span>구조</button>
+        <button class="nav-btn" onclick="showTab('holdjak')"><span class="nav-icon">🎲</span>홀짝</button>
+        <button class="nav-btn active" onclick="showTab('slot')"><span class="nav-icon">🎰</span>슬롯</button>
+        <button class="nav-btn" onclick="showTab('pvp')"><span class="nav-icon">✊</span>PvP</button>
+        <button class="nav-btn" onclick="showTab('exchange')"><span class="nav-icon">💱</span>환전소</button>
+        <button class="nav-btn" onclick="showTab('my')"><span class="nav-icon">🏆</span>리더보드</button>
+        <button class="nav-btn" onclick="showTab('board')"><span class="nav-icon">📊</span>현황판</button>
+      </nav>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <!-- PvP -->
+    <div class="page" id="page-pvp">
+      <header>
+        <div class="logo">✊ PvP 대결</div>
+        <div class="subtitle">코인 베팅 가위바위보</div>
+      </header>
+      <div class="container pb-nav">
+        <!-- 내 코인 -->
+        <div class="card" style="display:flex;align-items:center;justify-content:space-between">
+          <div>
+            <div style="font-size:0.8rem;color:var(--text-muted)">내 잔여 코인</div>
+            <div style="font-family:'Jua',sans-serif;font-size:2rem;color:var(--coin)" id="pvp-coin-display">🪙 0</div>
+          </div>
+          <div style="text-align:right;font-size:0.8rem;font-weight:800" id="pvp-nick-display"></div>
+        </div>
+
+        <!-- 도전 신청 -->
+        <div class="card">
+          <div class="card-title">⚔️ 도전 신청</div>
+          <div class="input-group">
+            <label>상대방 선택</label>
+            <select id="pvp-target-select" style="width:100%;padding:0.7rem 1rem;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:'Nanum Gothic',sans-serif;font-size:0.9rem;outline:none">
+              <option value="">-- 상대 선택 --</option>
+            </select>
+          </div>
+          <div class="input-group">
+            <label>베팅 코인 (🪙)</label>
+            <input type="number" id="pvp-bet-amount" placeholder="베팅할 코인 수" min="1" />
+          </div>
+          <button class="btn btn-primary" onclick="pvpChallenge()">⚔️ 도전 신청하기</button>
+          <div style="font-size:0.75rem;color:var(--text-muted);margin-top:0.6rem;line-height:1.6">
+            💡 도전 신청 시 코인이 즉시 잠금됩니다<br>
+            상대가 수락 → 관리자 승인 → 대결 시작
+          </div>
+        </div>
+
+        <!-- 내 대결 목록 -->
+        <div class="card">
+          <div class="card-title">🥊 내 대결 현황</div>
+          <div id="pvp-match-list">
+            <div style="color:var(--text-muted);font-size:0.85rem;text-align:center;padding:1.5rem 0">진행 중인 대결 없음</div>
+          </div>
+        </div>
+      </div>
+      <nav class="bottom-nav">
+        <button class="nav-btn" onclick="showTab('main')"><span class="nav-icon">🎯</span>베팅</button>
+        <button class="nav-btn" onclick="showTab('rescue')"><span class="nav-icon">🆘</span>구조</button>
+        <button class="nav-btn" onclick="showTab('holdjak')"><span class="nav-icon">🎲</span>홀짝</button>
+        <button class="nav-btn" onclick="showTab('slot')"><span class="nav-icon">🎰</span>슬롯</button>
+        <button class="nav-btn active" onclick="showTab('pvp')"><span class="nav-icon">✊</span>PvP</button>
+        <button class="nav-btn" onclick="showTab('exchange')"><span class="nav-icon">💱</span>환전소</button>
+        <button class="nav-btn" onclick="showTab('my')"><span class="nav-icon">🏆</span>리더보드</button>
+        <button class="nav-btn" onclick="showTab('board')"><span class="nav-icon">📊</span>현황판</button>
+      </nav>
+    </div>
+
+    <!-- EXCHANGE -->
+    <div class="page" id="page-exchange">
+      <header>
+        <div class="logo">💱 환전소</div>
+        <div class="subtitle">코인을 볼로 환전하세요</div>
+      </header>
+      <div class="container pb-nav">
+        <div id="exchange-content"></div>
+        <div class="card admin-section" id="rescue-section"></div>
+      </div>
+      <nav class="bottom-nav">
+        <button class="nav-btn" onclick="showTab('main')"><span class="nav-icon">🎯</span>베팅</button>
+        <button class="nav-btn" onclick="showTab('rescue')"><span class="nav-icon">🆘</span>구조</button>
+        <button class="nav-btn" onclick="showTab('holdjak')"><span class="nav-icon">🎲</span>홀짝</button>
+        <button class="nav-btn" onclick="showTab('slot')"><span class="nav-icon">🎰</span>슬롯</button>
+        <button class="nav-btn" onclick="showTab('pvp')"><span class="nav-icon">✊</span>PvP</button>
+        <button class="nav-btn active" onclick="showTab('exchange')"><span class="nav-icon">💱</span>환전소</button>
+        <button class="nav-btn" onclick="showTab('my')"><span class="nav-icon">🏆</span>리더보드</button>
+        <button class="nav-btn" onclick="showTab('board')"><span class="nav-icon">📊</span>현황판</button>
+      </nav>
+    </div>
+
+    <!-- RESCUE -->
+    <div class="page" id="page-rescue">
+      <header>
+        <div class="logo">🆘 구조 센터</div>
+        <div class="subtitle">코인이 부족할 때 지원을 받을 수 있습니다</div>
+      </header>
+
+      <div class="container pb-nav">
+        <div id="rescue-content"></div>
+      </div>
+
+      <nav class="bottom-nav">
+        <button class="nav-btn" onclick="showTab('main')"><span class="nav-icon">🎯</span>베팅</button>
+        <button class="nav-btn active" onclick="showTab('rescue')"><span class="nav-icon">🆘</span>구조</button>
+        <button class="nav-btn" onclick="showTab('holdjak')"><span class="nav-icon">🎲</span>홀짝</button>
+        <button class="nav-btn" onclick="showTab('slot')"><span class="nav-icon">🎰</span>슬롯</button>
+        <button class="nav-btn" onclick="showTab('pvp')"><span class="nav-icon">✊</span>PvP</button>
+        <button class="nav-btn" onclick="showTab('exchange')"><span class="nav-icon">💱</span>환전소</button>
+        <button class="nav-btn" onclick="showTab('my')"><span class="nav-icon">🏆</span>리더보드</button>
+        <button class="nav-btn" onclick="showTab('board')"><span class="nav-icon">📊</span>현황판</button>
+      </nav>
+    </div>
+
+    <script src="store.js"></script>
+    <script src="ui.js"></script>
+    <script src="auth.js"></script>
+    <script src="fortune.js"></script>
+    <script src="betting.js"></script>
+    <script src="admin.js"></script>
+    <script src="holdjak.js"></script>
+    <script src="slot.js"></script>
+    <script src="exchange.js"></script>
+    <script src="rescue.js"></script>
+    <script src="pvp.js"></script>
+  </body>
+</html>
