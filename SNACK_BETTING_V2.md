@@ -343,3 +343,27 @@ Firestore 컬렉션: 위 명세서 섹션 2 참고
 완료 조건:
 - ...
 ```
+
+---
+
+## 10. 가입 보안 — 공용 초대코드
+
+### 구조
+- Firestore `gameSettings` doc에 `inviteCode: "xxxx"` 필드 추가
+- 가입 시 코드 입력 필드 추가, 불일치 시 가입 차단
+- 관리자 대시보드에서 코드 변경 가능
+
+### auth.js 수정
+새 계정 생성(③ 단계) 직전에 코드 검증 추가:
+
+```js
+const savedCode = store.settings?.inviteCode;
+if (savedCode && inviteInput !== savedCode) {
+  toast("초대코드가 올바르지 않아요", "error");
+  return;
+}
+```
+
+### 운영 방법
+- 초기 코드 단톡 공유
+- 트롤 의심 시 코드 변경 → 기존 유저 영향 없음 (이미 가입 완료)

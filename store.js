@@ -42,6 +42,7 @@ let store = {
     history: [],
   },
   stockMarket: { assets: [], lastUpdated: null, volatility: 0.15 },
+  settings: { inviteCode: "" },
 };
 
 // 게임 ON/OFF 조회 헬퍼 — store.gameToggles에 키가 없으면 기본값 사용
@@ -145,6 +146,7 @@ function startSync() {
       lastUpdated: null,
       volatility: 0.15,
     };
+    store.settings = val.settings || { inviteCode: "" };
 
     if (store.holdjak.open && store.holdjak.openedAt) {
       if (!prevHjOpen) {
@@ -263,6 +265,7 @@ function useFallback() {
     store = saved;
     // 기본 토글 채우기 (구버전 저장 데이터 호환)
     store.gameToggles = { ...DEFAULT_GAME_TOGGLES, ...(saved.gameToggles || {}) };
+    store.settings = saved.settings || { inviteCode: "" };
   } else {
     store = {
       bettingOpen: true,
@@ -288,6 +291,7 @@ function useFallback() {
       jackpot: null,
       exchange: { startedAt: null, intervalMin: 10, rates: [100, 200, 500] },
       gameToggles: { ...DEFAULT_GAME_TOGGLES },
+      settings: { inviteCode: "" },
     };
     localStorage.setItem("snackbet_store", JSON.stringify(store));
   }
