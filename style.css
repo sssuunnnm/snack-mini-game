@@ -978,6 +978,56 @@ header {
   font-size: 1.1rem;
 }
 
+/* ============================
+   NOTICE BANNER (모든 페이지 상단)
+   ============================ */
+#notice-banner-container {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 998;
+  pointer-events: none;
+}
+.notice-banner {
+  background: linear-gradient(135deg, var(--accent2), var(--accent));
+  color: var(--bg);
+  padding: 0.65rem 1rem;
+  text-align: center;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.15);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+  pointer-events: auto;
+}
+.notice-banner-title {
+  font-family: "Jua", sans-serif;
+  font-size: 0.95rem;
+  letter-spacing: -0.01em;
+}
+.notice-banner-body {
+  font-size: 0.78rem;
+  font-weight: 700;
+  margin-top: 0.15rem;
+  line-height: 1.4;
+}
+body.has-notice header {
+  padding-top: 4.5rem;
+}
+
+/* 공지 발송 / 목록 (admin) */
+.notice-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--border);
+}
+.notice-row:last-child {
+  border-bottom: none;
+}
+.notice-row textarea {
+  resize: vertical;
+}
+
 /* ± 조정 버튼 (admin users) */
 .adj-btn {
   width: 24px;

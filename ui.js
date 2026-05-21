@@ -88,3 +88,41 @@ function toast(msg, type = "") {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
 }
+
+// ============================
+//  HTML 이스케이프 (XSS 방지, 글로벌)
+// ============================
+function escHtml(str) {
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+// ============================
+//  NOTICE BANNER (모든 페이지 상단)
+// ============================
+function renderNoticeBanner() {
+  const el = document.getElementById("notice-banner-container");
+  if (!el) return;
+
+  const notices = window._notices || {};
+  const actives = Object.entries(notices)
+    .filter(([, n]) => n && n.isActive)
+    .sort((a, b) => (b[1].createdAt || 0) - (a[1].createdAt || 0));
+
+  if (!actives.length) {
+    el.innerHTML = "";
+    document.body.classList.remove("has-notice");
+    return;
+  }
+
+  const [, n] = actives[0];
+  el.innerHTML = `
+    <div class="notice-banner">
+      <div class="notice-banner-title">📢 ${escHtml(n.title)}</div>
+      ${n.body ? `<div class="notice-banner-body">${escHtml(n.body)}</div>` : ""}
+    </div>`;
+  document.body.classList.add("has-notice");
+}
