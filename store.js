@@ -32,7 +32,21 @@ let store = {
   exchange: { startedAt: null, intervalMin: 10, rates: [100, 200, 500] },
   gameToggles: { ...DEFAULT_GAME_TOGGLES },
   roulette: { round: 0, status: "idle", result: null, history: [] },
-  horserace: { round: 0, status: "idle", horses: [], winner: null, history: [] },
+  horserace: {
+    round: 0,
+    status: "idle",
+    horses: [],
+    winner: null,
+    history: [],
+    schedule: {
+      enabled: false,
+      startHour: 18,
+      startMin: 0,
+      endHour: 22,
+      endMin: 0,
+      intervalMin: 30,
+    },
+  },
   lottery: {
     round: 0,
     status: "idle",
@@ -40,6 +54,14 @@ let store = {
     payouts: { 6: 500, 5: 50, 4: 10, 3: 3 },
     ticketPrice: 5,
     history: [],
+    schedule: {
+      enabled: false,
+      startHour: 18,
+      startMin: 0,
+      endHour: 22,
+      endMin: 0,
+      intervalMin: 30,
+    },
   },
   stockMarket: { assets: [], lastUpdated: null, volatility: 0.15 },
   settings: { inviteCode: "" },
@@ -133,6 +155,16 @@ function startSync() {
       winner: null,
       history: [],
     };
+    if (!store.horserace.schedule) {
+      store.horserace.schedule = {
+        enabled: false,
+        startHour: 18,
+        startMin: 0,
+        endHour: 22,
+        endMin: 0,
+        intervalMin: 30,
+      };
+    }
     store.lottery = val.lottery || {
       round: 0,
       status: "idle",
@@ -141,6 +173,16 @@ function startSync() {
       ticketPrice: 5,
       history: [],
     };
+    if (!store.lottery.schedule) {
+      store.lottery.schedule = {
+        enabled: false,
+        startHour: 18,
+        startMin: 0,
+        endHour: 22,
+        endMin: 0,
+        intervalMin: 30,
+      };
+    }
     store.stockMarket = val.stockMarket || {
       assets: [],
       lastUpdated: null,
@@ -244,11 +286,24 @@ window.addEventListener("DOMContentLoaded", () => {
       return;
     }
     // 익명 로그인으로 브라우저 고유 UID 확보 (다중 계정 방지)
+    // Firebase 익명 세션은 IndexedDB에서 비동기로 복원되므로,
+    // onAuthStateChanged의 첫 콜백을 기다려야 한다. 직접 currentUser를 보면
+    // 항상 null로 보여 새로고침마다 새 UID가 발급되는 문제가 생긴다.
     try {
-      if (!window._auth.currentUser) {
-        await window._signInAnon(window._auth);
+      const restored = await new Promise((resolve) => {
+        const unsub = window._onAuthStateChanged(window._auth, (u) => {
+          unsub();
+          resolve(u);
+        });
+      });
+      if (restored && restored.isAnonymous) {
+        window._anonUid = restored.uid; // 기존 익명 UID 재사용
+      } else {
+        // 세션 없음(첫 방문) 또는 관리자 세션이 남아있는 경우 → 새 익명 로그인
+        const cred = await window._signInAnon(window._auth);
+        window._anonUid =
+          cred?.user?.uid || window._auth.currentUser?.uid || null;
       }
-      window._anonUid = window._auth.currentUser?.uid || null;
     } catch (e) {
       console.warn("[auth] 익명 로그인 실패:", e);
       window._anonUid = null;
@@ -256,6 +311,7 @@ window.addEventListener("DOMContentLoaded", () => {
     startSync();
     startNoticesSync();
     startAdminLogsSync();
+    if (typeof startAutoScheduler === "function") startAutoScheduler();
   });
 });
 

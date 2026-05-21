@@ -27,6 +27,7 @@ function getLottery() {
     resolvedAt: l.resolvedAt || null,
     openedAt: l.openedAt || null,
     history: l.history || [],
+    schedule: l.schedule || null,
   };
 }
 
@@ -532,7 +533,8 @@ function renderAdminLotteryPanel() {
         </div>
       </div>`
         : ""
-    }`;
+    }
+    ${typeof renderScheduleEditor === "function" ? renderScheduleEditor("lottery", l.schedule) : ""}`;
 }
 
 async function adminLotteryNewRound() {

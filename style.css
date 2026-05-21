@@ -383,6 +383,53 @@ header {
 .admin-section {
   margin-bottom: 1.5rem;
 }
+
+/* 자동 운영 스케줄 편집 카드 */
+.auto-sched-card {
+  margin-top: 0.75rem;
+  padding: 0.65rem 0.75rem;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.auto-sched-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.auto-sched-grid {
+  display: grid;
+  grid-template-columns: 48px 1fr;
+  row-gap: 0.35rem;
+  column-gap: 0.5rem;
+  align-items: center;
+  margin-top: 0.2rem;
+}
+.auto-sched-lbl {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  font-weight: 700;
+}
+.auto-sched-time {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.auto-sched-time input[type="number"] {
+  width: 52px;
+  padding: 0.3rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  font-size: 0.85rem;
+  text-align: center;
+  outline: none;
+}
+.auto-sched-time span {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
 .admin-section h3 {
   font-size: 0.8rem;
   color: var(--accent2);

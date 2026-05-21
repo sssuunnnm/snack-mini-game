@@ -33,6 +33,7 @@ function getHorserace() {
     resolvedAt: h.resolvedAt || null,
     openedAt: h.openedAt || null,
     history: h.history || [],
+    schedule: h.schedule || null,
   };
 }
 
@@ -539,7 +540,8 @@ function renderAdminHorseracePanel() {
       <div class="stat-box" style="flex:1"><div class="stat-val">${totalBets}</div><div class="stat-label">베팅자</div></div>
       <div class="stat-box" style="flex:1"><div class="stat-val" style="color:var(--coin)">${totalCoins}</div><div class="stat-label">총 코인</div></div>
     </div>
-    ${actionHtml}`;
+    ${actionHtml}
+    ${typeof renderScheduleEditor === "function" ? renderScheduleEditor("horserace", h.schedule) : ""}`;
 }
 
 async function adminHorseraceNewRound() {
