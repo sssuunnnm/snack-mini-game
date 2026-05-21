@@ -1,0 +1,89 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+
+    "admins": {
+      ".read": "auth != null",
+      ".write": false
+    },
+
+    "store": {
+      ".read": "auth != null",
+
+      "users": {
+        ".write": "auth != null",
+        ".indexOn": ["balls", "coins"]
+      },
+
+      "bettingOpen": {
+        ".write": "root.child('admins').child(auth.uid).val() === true"
+      },
+      "snacks": {
+        ".write": "root.child('admins').child(auth.uid).val() === true"
+      },
+      "surveyQuestions": {
+        ".write": "root.child('admins').child(auth.uid).val() === true"
+      },
+      "gameToggles": {
+        ".write": "root.child('admins').child(auth.uid).val() === true"
+      },
+
+      "holdjak": {
+        ".write": "auth != null"
+      },
+      "slot": {
+        ".write": "root.child('admins').child(auth.uid).val() === true"
+      },
+      "exchange": {
+        ".write": "root.child('admins').child(auth.uid).val() === true"
+      },
+      "roulette": {
+        ".write": "auth != null"
+      },
+      "horserace": {
+        ".write": "auth != null"
+      },
+      "lottery": {
+        ".write": "auth != null"
+      },
+      "stockMarket": {
+        ".write": "root.child('admins').child(auth.uid).val() === true"
+      },
+      "pvp": {
+        ".write": "auth != null"
+      },
+      "jackpot": {
+        ".write": "auth != null"
+      }
+    },
+
+    "notices": {
+      ".read": "auth != null",
+      ".write": "root.child('admins').child(auth.uid).val() === true",
+      ".indexOn": ["createdAt"]
+    },
+
+    "adminLogs": {
+      ".read": "root.child('admins').child(auth.uid).val() === true",
+      ".write": "root.child('admins').child(auth.uid).val() === true",
+      ".indexOn": ["ts"]
+    },
+
+    "presence": {
+      ".read": "auth != null",
+      "$uid": {
+        ".write": "auth.uid === $uid || root.child('admins').child(auth.uid).val() === true"
+      }
+    },
+
+    "logs": {
+      "rescue": {
+        ".read": "root.child('admins').child(auth.uid).val() === true",
+        "$ts": {
+          ".write": "auth != null"
+        }
+      }
+    }
+  }
+}
