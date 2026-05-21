@@ -41,6 +41,7 @@ let store = {
     ticketPrice: 5,
     history: [],
   },
+  stockMarket: { assets: [], lastUpdated: null, volatility: 0.15 },
 };
 
 // 게임 ON/OFF 조회 헬퍼 — store.gameToggles에 키가 없으면 기본값 사용
@@ -139,6 +140,11 @@ function startSync() {
       ticketPrice: 5,
       history: [],
     };
+    store.stockMarket = val.stockMarket || {
+      assets: [],
+      lastUpdated: null,
+      volatility: 0.15,
+    };
 
     if (store.holdjak.open && store.holdjak.openedAt) {
       if (!prevHjOpen) {
@@ -183,6 +189,7 @@ function startSync() {
       else if (id === "page-roulette") renderRoulette();
       else if (id === "page-horserace") renderHorserace();
       else if (id === "page-lottery") renderLottery();
+      else if (id === "page-stock") renderStock();
     }
     if (id === "page-admin") renderAdmin();
 

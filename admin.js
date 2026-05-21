@@ -70,6 +70,8 @@ function renderAdmin() {
     renderAdminHorseracePanel();
   if (typeof renderAdminLotteryPanel === "function")
     renderAdminLotteryPanel();
+  if (typeof renderAdminStockPanel === "function")
+    renderAdminStockPanel();
   renderNoticeSection();
   renderAdminLogs();
 

@@ -80,7 +80,8 @@ function showTab(tab) {
     renderLottery();
 
   } else if (tab === "stock") {
-    toast("🛠 곧 오픈 예정인 게임입니다", "");
+    showPage("stock");
+    renderStock();
   }
 }
 
