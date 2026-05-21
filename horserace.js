@@ -105,7 +105,9 @@ function renderHorserace() {
     </div>
     <div class="bet-controls">
       <button class="bet-btn" onclick="adjustHorseBet(-1)">−</button>
-      <div class="bet-num" id="horse-bet-amount">${horseBetAmount}</div>
+      <input type="number" class="bet-num" id="horse-bet-amount" min="0"
+        inputmode="numeric" value="${horseBetAmount}"
+        oninput="setHorseBetAmount(this.value)">
       <button class="bet-btn" onclick="adjustHorseBet(1)">+</button>
       <button class="btn btn-primary btn-sm" onclick="placeHorseBet()"
         style="flex:1;margin-left:0.3rem">베팅</button>
@@ -234,18 +236,27 @@ function selectHorse(id) {
   renderHorserace();
 }
 
-function adjustHorseBet(delta) {
+function setHorseBetAmount(val) {
   const u = store.users[currentUser];
+  if (!u) return;
+  let n = parseInt(val);
+  if (isNaN(n) || n < 0) n = 0;
+  const max = u.coins || 0;
+  if (n > max) {
+    toast(`최대 ${max}🪙 까지 가능`, "error");
+    n = max;
+  }
+  horseBetAmount = n;
+  const inp = document.getElementById("horse-bet-amount");
+  if (inp && document.activeElement !== inp) inp.value = n;
+  const rem = document.getElementById("horse-bet-remaining");
+  if (rem) rem.textContent = `잔여 코인: ${(u.coins || 0) - n}개`;
+}
+
+function adjustHorseBet(delta) {
   const newAmt = horseBetAmount + delta;
   if (newAmt < 0) return;
-  if (newAmt > (u.coins || 0)) {
-    toast("코인이 부족해요!", "error");
-    return;
-  }
-  horseBetAmount = newAmt;
-  document.getElementById("horse-bet-amount").textContent = newAmt;
-  document.getElementById("horse-bet-remaining").textContent =
-    `잔여 코인: ${(u.coins || 0) - newAmt}개`;
+  setHorseBetAmount(newAmt);
 }
 
 async function placeHorseBet() {

@@ -218,21 +218,35 @@ function selectHJ(choice) {
   updateHJBetDisplay();
 }
 
-function adjustHJBet(delta) {
+function setHJBetAmount(val) {
   const u = store.users[currentUser];
+  if (!u) return;
+  let n = parseInt(val);
+  if (isNaN(n) || n < 0) n = 0;
+  const max = u.coins || 0;
+  if (n > max) {
+    toast(`최대 ${max}🪙 까지 가능`, "error");
+    n = max;
+  }
+  hjBetAmount = n;
+  const inp = document.getElementById("hj-bet-amount");
+  if (inp && n !== parseInt(inp.value)) inp.value = n;
+  updateHJBetDisplay();
+}
+
+function adjustHJBet(delta) {
   const newAmt = hjBetAmount + delta;
   if (newAmt < 0) return;
-  if (newAmt > (u.coins || 0)) {
-    toast("코인이 부족해요!", "error");
-    return;
-  }
-  hjBetAmount = newAmt;
-  updateHJBetDisplay();
+  setHJBetAmount(newAmt);
 }
 
 function updateHJBetDisplay() {
   const u = store.users[currentUser];
-  document.getElementById("hj-bet-amount").textContent = hjBetAmount;
+  const inp = document.getElementById("hj-bet-amount");
+  if (inp) {
+    if (document.activeElement !== inp) inp.value = hjBetAmount;
+    inp.max = u.coins || 0;
+  }
   document.getElementById("hj-bet-remaining").textContent =
     `잔여 코인: ${(u.coins || 0) - hjBetAmount}개`;
 }

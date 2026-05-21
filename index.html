@@ -155,7 +155,15 @@
             ></div>
             <div class="bet-controls">
               <button class="bet-btn" onclick="adjustBet(-1)">−</button>
-              <div class="bet-num" id="bet-amount-display">0</div>
+              <input
+                type="number"
+                class="bet-num"
+                id="bet-amount-display"
+                min="0"
+                inputmode="numeric"
+                value="0"
+                oninput="setBetAmount(this.value)"
+              />
               <button class="bet-btn" onclick="adjustBet(1)">+</button>
               <button
                 class="btn btn-primary btn-sm"
@@ -517,7 +525,15 @@
             </div>
             <div class="bet-controls">
               <button class="bet-btn" onclick="adjustHJBet(-1)">−</button>
-              <div class="bet-num" id="hj-bet-amount">0</div>
+              <input
+                type="number"
+                class="bet-num"
+                id="hj-bet-amount"
+                min="0"
+                inputmode="numeric"
+                value="0"
+                oninput="setHJBetAmount(this.value)"
+              />
               <button class="bet-btn" onclick="adjustHJBet(1)">+</button>
               <button
                 class="btn btn-primary btn-sm"
