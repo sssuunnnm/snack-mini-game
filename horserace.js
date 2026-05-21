@@ -33,6 +33,7 @@ function getHorserace() {
     resolvedAt: h.resolvedAt || null,
     openedAt: h.openedAt || null,
     history: h.history || [],
+    schedule: h.schedule || null,
   };
 }
 

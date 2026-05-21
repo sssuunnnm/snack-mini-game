@@ -27,6 +27,7 @@ function getLottery() {
     resolvedAt: l.resolvedAt || null,
     openedAt: l.openedAt || null,
     history: l.history || [],
+    schedule: l.schedule || null,
   };
 }
 

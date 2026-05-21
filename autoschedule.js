@@ -61,6 +61,20 @@ async function autoSchedulerTick() {
 async function tickHorseraceSchedule() {
   const h = store.horserace;
   if (!h) return;
+  const status = h.status || "idle";
+
+  // racing이 너무 오래 멈춰 있으면 페이지 미방문 상태이므로 스케줄러가 정산.
+  // (기존 사용자 트리거 흐름: handleHorseRacing → tryResolveHorserace)
+  if (status === "racing") {
+    const ms = typeof HORSERACE_RACE_MS !== "undefined" ? HORSERACE_RACE_MS : 5500;
+    if (h.closedAt && Date.now() - h.closedAt >= ms + 1000) {
+      if (typeof tryResolveHorserace === "function") {
+        await tryResolveHorserace(h.round);
+      }
+    }
+    return;
+  }
+
   const s = h.schedule;
   if (!isWithinSchedule(s)) return;
 
@@ -68,7 +82,6 @@ async function tickHorseraceSchedule() {
   if (intervalMs <= 0) return;
 
   const now = Date.now();
-  const status = h.status || "idle";
 
   if (status === "open") {
     if (h.openedAt && now - h.openedAt >= intervalMs) {
@@ -151,6 +164,20 @@ async function autoCloseHorserace(round) {
 async function tickLotterySchedule() {
   const l = store.lottery;
   if (!l) return;
+  const status = l.status || "idle";
+
+  // drawn이 너무 오래 멈춰 있으면 페이지 미방문 상태이므로 스케줄러가 정산.
+  // (기존 사용자 트리거 흐름: handleLotteryDrawing → tryResolveLottery)
+  if (status === "drawn") {
+    const ms = typeof LOTTERY_DRAW_MS !== "undefined" ? LOTTERY_DRAW_MS : 6500;
+    if (l.drawnAt && Date.now() - l.drawnAt >= ms + 1000) {
+      if (typeof tryResolveLottery === "function") {
+        await tryResolveLottery(l.round);
+      }
+    }
+    return;
+  }
+
   const s = l.schedule;
   if (!isWithinSchedule(s)) return;
 
@@ -158,7 +185,6 @@ async function tickLotterySchedule() {
   if (intervalMs <= 0) return;
 
   const now = Date.now();
-  const status = l.status || "idle";
 
   if (status === "open") {
     if (l.openedAt && now - l.openedAt >= intervalMs) {
