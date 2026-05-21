@@ -104,7 +104,9 @@ function renderExchange() {
       <div style="font-size:0.82rem;color:var(--text-muted);margin:0.75rem 0 0.5rem">환전할 볼 수</div>
       <div class="bet-controls" style="margin-top:0">
         <button class="bet-btn" onclick="adjustExchange(-1)">−</button>
-        <div class="bet-num" id="exchange-amount-display" style="width:60px">${exchangeAmount}</div>
+        <input type="number" class="bet-num" id="exchange-amount-display" min="1"
+          inputmode="numeric" value="${exchangeAmount}" style="width:80px"
+          oninput="setExchangeAmount(this.value)">
         <button class="bet-btn" onclick="adjustExchange(1)">+</button>
         <button class="btn btn-primary btn-sm" onclick="adjustExchange(${Math.max(0, maxBalls - exchangeAmount)})" style="flex:1;margin-left:0.3rem">최대</button>
       </div>
@@ -175,21 +177,28 @@ function startExchangeCountdown() {
   }, 1000);
 }
 
-function adjustExchange(delta) {
+function setExchangeAmount(val) {
   const u = store.users[currentUser];
+  if (!u) return;
   const rate = currentRate();
   const maxBalls = Math.floor((u.coins || 0) / rate);
+  let n = parseInt(val);
+  if (isNaN(n) || n < 1) n = 1;
+  if (n > maxBalls) {
+    toast(`최대 ${maxBalls}볼 까지 가능`, "error");
+    n = Math.max(1, maxBalls);
+  }
+  exchangeAmount = n;
+  const inp = document.getElementById("exchange-amount-display");
+  if (inp && document.activeElement !== inp) inp.value = n;
+  const cost = document.getElementById("exchange-cost-display");
+  if (cost) cost.textContent = `필요 코인: ${n * rate}🪙 → ${n}볼 획득`;
+}
+
+function adjustExchange(delta) {
   const newAmt = exchangeAmount + delta;
   if (newAmt < 1) return;
-  if (newAmt > maxBalls) {
-    toast("코인이 부족해요!", "error");
-    return;
-  }
-  exchangeAmount = newAmt;
-  document.getElementById("exchange-amount-display").textContent =
-    exchangeAmount;
-  document.getElementById("exchange-cost-display").textContent =
-    `필요 코인: ${exchangeAmount * rate}🪙 → ${exchangeAmount}볼 획득`;
+  setExchangeAmount(newAmt);
 }
 
 async function doExchange() {

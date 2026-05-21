@@ -92,24 +92,44 @@ function renderBetPanel() {
   panel.style.display = "block";
   document.getElementById("bet-panel-name").textContent =
     `${s.emoji} ${s.name}에 베팅`;
-  document.getElementById("bet-amount-display").textContent = betAmount;
+  const inp = document.getElementById("bet-amount-display");
+  if (inp) {
+    if (document.activeElement !== inp) inp.value = betAmount;
+    const prevBet = (u.bets || {})[selectedSnackId] || 0;
+    inp.max = (u.balls || 0) + prevBet;
+  }
   const prevBet = (u.bets || {})[selectedSnackId] || 0;
   document.getElementById("bet-remaining-display").textContent =
     `잔여 볼: ${(u.balls || 0) + prevBet - betAmount}개`;
 }
 
-function adjustBet(delta) {
+function _clampBetToBalance(n) {
   const u = store.users[currentUser];
-  if (!u.bets) u.bets = {};
-  const prevBet = u.bets[selectedSnackId] || 0;
+  if (!u) return 0;
+  const prevBet = (u.bets || {})[selectedSnackId] || 0;
+  const max = (u.balls || 0) + prevBet;
+  if (n > max) {
+    toast(`최대 ${max}🎳 까지 가능`, "error");
+    return max;
+  }
+  return n;
+}
+
+function setBetAmount(val) {
+  let n = parseInt(val);
+  if (isNaN(n) || n < 0) n = 0;
+  n = _clampBetToBalance(n);
+  betAmount = n;
+  // 입력 도중 커서 위치 보존 위해 input.value는 직접 갱신하지 않음
+  const inp = document.getElementById("bet-amount-display");
+  if (inp && n !== parseInt(inp.value)) inp.value = n;
+  renderBetPanel();
+}
+
+function adjustBet(delta) {
   const newAmt = betAmount + delta;
   if (newAmt < 0) return;
-  if (newAmt > (u.balls || 0) + prevBet) {
-    toast("볼이 부족해요!", "error");
-    return;
-  }
-  betAmount = newAmt;
-  renderBetPanel();
+  setBetAmount(newAmt);
 }
 
 // 새 운영 윈도우 진입 시 내 이전 라운드 베팅을 환불하고 초기화

@@ -109,7 +109,9 @@ function renderStock() {
       <div style="font-size:0.78rem;color:var(--text-muted);margin-bottom:0.4rem">거래 수량</div>
       <div class="bet-controls">
         <button class="bet-btn" onclick="adjustStockQty(-1)">−</button>
-        <div class="bet-num" id="stock-qty">${_stockTradeQty}</div>
+        <input type="number" class="bet-num" id="stock-qty" min="1"
+          inputmode="numeric" value="${_stockTradeQty}"
+          oninput="setStockQty(this.value)">
         <button class="bet-btn" onclick="adjustStockQty(1)">+</button>
         <button class="btn btn-secondary btn-sm" onclick="adjustStockQty(10)">+10</button>
       </div>
@@ -186,12 +188,21 @@ function selectStockAsset(id) {
   renderStock();
 }
 
+function setStockQty(val) {
+  let n = parseInt(val);
+  if (isNaN(n) || n < 1) n = 1;
+  _stockTradeQty = n;
+  const inp = document.getElementById("stock-qty");
+  // 사용자가 input에 직접 타이핑 중이면 full re-render는 건너뜀 (focus 유지)
+  if (inp && document.activeElement === inp) return;
+  if (inp) inp.value = n;
+  renderStock();
+}
+
 function adjustStockQty(delta) {
   const newQty = _stockTradeQty + delta;
   if (newQty < 1) return;
-  _stockTradeQty = newQty;
-  document.getElementById("stock-qty").textContent = newQty;
-  renderStock();
+  setStockQty(newQty);
 }
 
 async function tradeStockBuy() {
