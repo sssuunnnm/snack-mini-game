@@ -39,10 +39,17 @@ function showTab(tab) {
     showPage("exchange");
     renderExchange();
 
-  } 
-  else if (tab === "rescue") {
+  } else if (tab === "rescue") {
     showPage("rescue");
     renderRescue();
+
+  } else if (
+    tab === "roulette" ||
+    tab === "horserace" ||
+    tab === "lottery" ||
+    tab === "stock"
+  ) {
+    toast("🛠 곧 오픈 예정인 게임입니다", "");
   }
 }
 
