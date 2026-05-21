@@ -340,6 +340,11 @@
         </div>
 
         <div class="card admin-section">
+          <h3>🎟️ 복권 관리</h3>
+          <div id="admin-lottery-panel"></div>
+        </div>
+
+        <div class="card admin-section">
           <h3>📢 공지 발송</h3>
           <div id="admin-notice-panel"></div>
         </div>
@@ -624,6 +629,31 @@
       </nav>
     </div>
 
+    <!-- LOTTERY -->
+    <div class="page" id="page-lottery">
+      <header>
+        <div class="logo">🎟️ 복권</div>
+        <div class="subtitle">6개 번호를 맞춰 대박을!</div>
+      </header>
+      <div class="container pb-nav">
+        <div id="lottery-content"></div>
+      </div>
+      <nav class="bottom-nav">
+        <button class="nav-btn" onclick="showTab('main')"><span class="nav-icon">🎯</span>베팅</button>
+        <button class="nav-btn" onclick="showTab('rescue')"><span class="nav-icon">🆘</span>구조</button>
+        <button class="nav-btn" onclick="showTab('holdjak')"><span class="nav-icon">🎲</span>홀짝</button>
+        <button class="nav-btn" onclick="showTab('slot')"><span class="nav-icon">🎰</span>슬롯</button>
+        <button class="nav-btn" onclick="showTab('pvp')"><span class="nav-icon">✊</span>PvP</button>
+        <button class="nav-btn" onclick="showTab('exchange')"><span class="nav-icon">💱</span>환전소</button>
+        <button class="nav-btn" onclick="showTab('roulette')"><span class="nav-icon">🎡</span>룰렛</button>
+        <button class="nav-btn" onclick="showTab('horserace')"><span class="nav-icon">🐎</span>경마</button>
+        <button class="nav-btn active" onclick="showTab('lottery')"><span class="nav-icon">🎟️</span>복권</button>
+        <button class="nav-btn" onclick="showTab('stock')"><span class="nav-icon">📈</span>주식</button>
+        <button class="nav-btn" onclick="showTab('my')"><span class="nav-icon">🏆</span>리더보드</button>
+        <button class="nav-btn" onclick="showTab('board')"><span class="nav-icon">📊</span>현황판</button>
+      </nav>
+    </div>
+
     <!-- HORSE RACE -->
     <div class="page" id="page-horserace">
       <header>
@@ -803,5 +833,6 @@
     <script src="pvp.js"></script>
     <script src="roulette.js"></script>
     <script src="horserace.js"></script>
+    <script src="lottery.js"></script>
   </body>
 </html>

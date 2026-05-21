@@ -75,7 +75,11 @@ function showTab(tab) {
     showPage("horserace");
     renderHorserace();
 
-  } else if (tab === "lottery" || tab === "stock") {
+  } else if (tab === "lottery") {
+    showPage("lottery");
+    renderLottery();
+
+  } else if (tab === "stock") {
     toast("🛠 곧 오픈 예정인 게임입니다", "");
   }
 }

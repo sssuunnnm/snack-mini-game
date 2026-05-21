@@ -33,6 +33,14 @@ let store = {
   gameToggles: { ...DEFAULT_GAME_TOGGLES },
   roulette: { round: 0, status: "idle", result: null, history: [] },
   horserace: { round: 0, status: "idle", horses: [], winner: null, history: [] },
+  lottery: {
+    round: 0,
+    status: "idle",
+    numbers: [],
+    payouts: { 6: 500, 5: 50, 4: 10, 3: 3 },
+    ticketPrice: 5,
+    history: [],
+  },
 };
 
 // 게임 ON/OFF 조회 헬퍼 — store.gameToggles에 키가 없으면 기본값 사용
@@ -123,6 +131,14 @@ function startSync() {
       winner: null,
       history: [],
     };
+    store.lottery = val.lottery || {
+      round: 0,
+      status: "idle",
+      numbers: [],
+      payouts: { 6: 500, 5: 50, 4: 10, 3: 3 },
+      ticketPrice: 5,
+      history: [],
+    };
 
     if (store.holdjak.open && store.holdjak.openedAt) {
       if (!prevHjOpen) {
@@ -166,6 +182,7 @@ function startSync() {
       else if (id === "page-rescue") renderRescue();
       else if (id === "page-roulette") renderRoulette();
       else if (id === "page-horserace") renderHorserace();
+      else if (id === "page-lottery") renderLottery();
     }
     if (id === "page-admin") renderAdmin();
 
