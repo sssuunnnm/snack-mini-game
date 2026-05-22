@@ -417,8 +417,8 @@ async function adminStockTick() {
       assets: newAssets,
       lastUpdated: Date.now(),
     });
-    if (typeof logAdminAction === "function")
-      await logAdminAction("stock_tick", `시세 갱신 (${newAssets.length}종목)`);
+    // 시세 변동은 30초마다 발생하는 routine 이벤트이므로 admin 로그에 적재하지 않음
+    // (4시간 세션 기준 480건 폭증 방지)
   } catch (e) {
     toast("시세 갱신 실패", "error");
   }

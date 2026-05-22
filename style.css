@@ -1616,3 +1616,16 @@ body.has-notice header {
   0%, 100% { box-shadow: 0 0 0 0 rgba(255, 209, 102, 0.5); }
   50% { box-shadow: 0 0 0 6px rgba(255, 209, 102, 0); }
 }
+
+/* 경마 — 베팅 분포 표시 */
+.horse-bet-dist {
+  margin-top: 0.3rem;
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  background: var(--surface);
+  border-radius: 6px;
+  padding: 0.15rem 0.35rem;
+  text-align: center;
+  line-height: 1.3;
+}
