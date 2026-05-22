@@ -67,6 +67,12 @@
       ".indexOn": ["createdAt"]
     },
 
+    "raffles": {
+      ".read": "auth != null",
+      ".write": "auth != null",
+      ".indexOn": ["createdAt"]
+    },
+
     "adminLogs": {
       ".read": "root.child('admins').child(auth.uid).val() === true",
       ".write": "root.child('admins').child(auth.uid).val() === true",

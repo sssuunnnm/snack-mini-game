@@ -1590,3 +1590,29 @@ body.has-notice header {
 .adj-btn:active {
   transform: scale(0.92);
 }
+
+/* RAFFLE (당첨자 뽑기) */
+.raffle-card {
+  border-left: 3px solid var(--accent2);
+}
+.raffle-winner-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.6rem;
+  border-radius: 20px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  background: rgba(255, 209, 102, 0.12);
+  border: 1px solid rgba(255, 209, 102, 0.3);
+  color: var(--accent2);
+}
+.raffle-winner-chip.mine {
+  background: rgba(255, 209, 102, 0.25);
+  border-color: var(--accent2);
+  color: #fff;
+  animation: raffleWinPulse 1.4s ease-in-out infinite;
+}
+@keyframes raffleWinPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 209, 102, 0.5); }
+  50% { box-shadow: 0 0 0 6px rgba(255, 209, 102, 0); }
+}

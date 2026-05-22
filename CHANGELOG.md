@@ -187,3 +187,9 @@ v2 명세 외, 실사용 피드백 기반으로 추가된 개선/수정 사항�
 ### 관리자
 - `7a2ca05` feat(admin): 메인 관리자 페이지에 간식별 베팅 내역 표시
 - `cbce38f` chore(firebase): Firebase 프로젝트를 `snack-mini-game`으로 전환
+
+### 신규 게임
+- **🎁 추첨 (raffle)** — 관리자가 상품·참가비·당첨자 수를 설정해 추첨 이벤트 생성. 유저가 응모하면 코인이 차감되고, 관리자가 추첨하면 Fisher–Yates 셔플로 랜덤 N명 선정. 취소 시 응모자 코인 자동 환불.
+  - 데이터: `raffles/{raffleId}: { title, prize, entryCost, maxWinners, status, entries: {uid: {nick,ts}}, winners: [...] }`
+  - 파일: `raffle.js` (신규), `index.html` (page-raffle 추가), `admin.js` (관리 패널 호출), `admin_v2.js` (로그 라벨)
+  - 보안 규칙: `raffles/` 노드 추가 (auth 사용자 read/write — 룰렛/경마/복권과 동일 정책)

@@ -94,6 +94,8 @@ function renderAdmin() {
     renderAdminLotteryPanel();
   if (typeof renderAdminStockPanel === "function")
     renderAdminStockPanel();
+  if (typeof renderAdminRafflePanel === "function")
+    renderAdminRafflePanel();
   renderNoticeSection();
   renderAdminLogs();
 

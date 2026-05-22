@@ -260,6 +260,7 @@ function startSync() {
       else if (id === "page-horserace") renderHorserace();
       else if (id === "page-lottery") renderLottery();
       else if (id === "page-stock") renderStock();
+      else if (id === "page-raffle" && typeof renderRaffle === "function") renderRaffle();
     }
     if (id === "page-admin") renderAdmin();
 
@@ -346,6 +347,7 @@ window.addEventListener("DOMContentLoaded", () => {
     startSync();
     startNoticesSync();
     startAdminLogsSync();
+    if (typeof startRafflesSync === "function") startRafflesSync();
     if (typeof startAutoScheduler === "function") startAutoScheduler();
   });
 });
@@ -407,6 +409,9 @@ function useFallback() {
     localStorage.getItem("snackbet_adminLogs") || "null"
   );
   window._adminLogs = savedLogs || {};
+
+  // raffles 복원 (localStorage)
+  if (typeof startRafflesSync === "function") startRafflesSync();
 }
 
 // ============================

@@ -32,6 +32,7 @@ Firebase Realtime Database 기반의 멀티플레이어 미니게임 모음 — 
 - 🏆 **리더보드 / 📊 현황판**: 실시간 순위 + 온라인 presence
 - 🔑 **초대코드 가입**: 신규 가입 시 관리자가 설정한 초대코드 검증
 - ⏱️ **자동 스케줄러**: 경마/복권/룰렛 라운드를 시간대 + 주기로 자동 실행
+- 🎁 **추첨 (raffle)**: 관리자가 상품/참가비/당첨자 수 설정 → 유저 응모 → 랜덤 추첨
 
 ---
 
@@ -56,6 +57,7 @@ Firebase Realtime Database 기반의 멀티플레이어 미니게임 모음 — 
 ├── horserace.js          # 🐎 경마
 ├── lottery.js            # 🎟️ 복권
 ├── stockgame.js          # 📈 주식
+├── raffle.js             # 🎁 추첨 (당첨자 뽑기)
 ├── exchange.js           # 💱 환전소
 ├── rescue.js             # 🆘 구조 센터
 │
@@ -104,6 +106,7 @@ store/
   jackpot: { nick, coins, ts }
 
 notices/{noticeId}: { title, body, createdAt, createdBy, isActive }
+raffles/{raffleId}: { title, prize, entryCost, maxWinners, status, entries: {uid: {nick,ts}}, winners: [...] }
 adminLogs/{logId}: { action, detail, ts, admin }
 presence/{uid}: { nick, lastActive }
 logs/rescue/{ts}: { uid, nick, reward, mult, ts }
