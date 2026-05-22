@@ -237,6 +237,10 @@ function startSync() {
     if (typeof notifyHorseraceResultIfNew === "function") {
       notifyHorseraceResultIfNew();
     }
+    // 주식 상장폐지 알림
+    if (typeof notifyStockDelistIfNew === "function") {
+      notifyStockDelistIfNew();
+    }
 
     const active = document.querySelector(".page.active");
     if (!active) return;

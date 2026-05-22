@@ -469,6 +469,7 @@ const ACTION_LABELS = {
   raffle_draw: "추첨 진행",
   raffle_cancel: "추첨 취소",
   raffle_delete: "추첨 삭제",
+  stock_delist: "주식 상장폐지",
 };
 
 const CATEGORY_COLORS = {
