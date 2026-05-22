@@ -233,6 +233,11 @@ function startSync() {
       hjCountdownRunning = false;
     }
 
+    // 경마 라운드 결과 알림 (페이지 활성 여부와 무관하게 toast)
+    if (typeof notifyHorseraceResultIfNew === "function") {
+      notifyHorseraceResultIfNew();
+    }
+
     const active = document.querySelector(".page.active");
     if (!active) return;
     const id = active.id;

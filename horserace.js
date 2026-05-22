@@ -16,6 +16,46 @@ let horseBetAmount = 0;
 let _horseRaceTimer = null;
 let _horseRaceStartedFor = null;
 let _horsePending = false;
+let _horseLastNotifiedRound = null;
+let _horseNotifyInitialized = false;
+
+// 라운드가 'done'으로 새로 전환된 시점에 베팅한 유저에게 toast 알림
+// (페이지에 안 들어와 있어도 결과를 알 수 있도록 store sync 단계에서 호출)
+function notifyHorseraceResultIfNew() {
+  if (!currentUser) return;
+  const h = getHorserace();
+  // 첫 sync는 알림 스킵 — 이전 세션의 결과로 toast 스팸되는 것 방지
+  if (!_horseNotifyInitialized) {
+    _horseNotifyInitialized = true;
+    if (h.status === "done") _horseLastNotifiedRound = h.round;
+    return;
+  }
+  if (h.status !== "done" || !h.winner) return;
+  if (_horseLastNotifiedRound === h.round) return;
+  _horseLastNotifiedRound = h.round;
+
+  const u = store.users?.[currentUser];
+  if (!u) return;
+  const bet = (u.horseraceBets || {})[h.round];
+  if (!bet) return; // 베팅 안 한 유저는 알림 안 보냄
+
+  const horses = Array.isArray(h.horses) ? h.horses : Object.values(h.horses || {});
+  const winnerHorse = horses.find((x) => x.id === h.winner);
+  const winnerName = winnerHorse?.name || "?";
+  const won = bet.horseId === h.winner;
+  const wonAmount =
+    bet.won != null
+      ? bet.won
+      : won
+        ? Math.round(bet.amount * (parseFloat(winnerHorse?.odds) || 1))
+        : 0;
+
+  if (won) {
+    toast(`🏆 ${winnerName} 우승! +${wonAmount}🪙 획득`, "success");
+  } else {
+    toast(`🐎 ${winnerName} 우승 — 베팅 ${bet.amount}🪙 미적중`, "error");
+  }
+}
 
 function getHorserace() {
   const h = store.horserace || {};
