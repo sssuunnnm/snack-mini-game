@@ -367,3 +367,30 @@ if (savedCode && inviteInput !== savedCode) {
 ### 운영 방법
 - 초기 코드 단톡 공유
 - 트롤 의심 시 코드 변경 → 기존 유저 영향 없음 (이미 가입 완료)
+
+---
+
+## 부록 — 구현 결과와 명세 차이점
+
+명세 작성 후 실제 구현/운영하며 생긴 차이를 정리합니다. 진행 이력은 [`CHANGELOG.md`](./CHANGELOG.md) 참고.
+
+### 데이터베이스
+- **Firestore → Realtime Database**: 본 명세는 Firestore 기준이지만 실제 구현은 RTDB 사용. 권한 규칙은 [`security-rules/database.rules.json`](./security-rules/database.rules.json)로 변환됨.
+- `bets/{uid}` 분리 없이 `users/{uid}/<game>Bets/`로 통합.
+
+### 정산 / 라운드 전환
+- `status → done` 전환 트랜잭션은 관리자가 아닌 **첫 클라이언트**가 commit하고 정산도 수행. 중복 지급은 `paid` / `wonAmount` 플래그 멱등성으로 차단.
+
+### 자동 스케줄러 (`autoschedule.js`, 명세 외)
+- 경마/복권은 `store/{game}/schedule = {enabled, startHour, startMin, endHour, endMin, intervalMin}`로 시간대 + 주기 자동 실행.
+- 간식 베팅은 `store/settings/bettingSchedule`(윈도우형) — 새 윈도우 시작 시 이전 라운드 베팅 자동 환불.
+- 룰렛은 라운드 단위 admin 스핀 대신 **per-user 스핀(50코인 수수료)** 모델로 전환.
+- 홀짝은 결과 공개 후 자동으로 다음 라운드 진입.
+
+### 인증
+- 익명 UID를 새로고침 간 보존 (localStorage 기반), 초기화 완료 전 로그인 시도 시 대기 처리.
+
+### 관리자 / UX
+- 메인 관리자 페이지에 간식별 베팅 내역 breakdown 표시.
+- 베팅 입력은 +/- 버튼 외에 직접 숫자 입력도 허용.
+- 운세 추첨 애니메이션 시간 연장.
