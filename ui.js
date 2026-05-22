@@ -21,6 +21,24 @@ const TAB_TO_GAME_KEY = {
   stock: "stock",
 };
 
+// 잠긴 게임은 사용자 네비게이션 바에서 자동으로 숨김 (관리자는 항상 표시)
+function applyGameToggleVisibility() {
+  if (typeof isGameOn !== "function") return;
+  const isAdminSession = !currentUser;
+  document.querySelectorAll(".nav-btn").forEach((btn) => {
+    const onclick = btn.getAttribute("onclick") || "";
+    const m = onclick.match(/showTab\(['"](\w+)['"]\)/);
+    if (!m) return;
+    const tab = m[1];
+    const gameKey = TAB_TO_GAME_KEY[tab];
+    if (!gameKey || isAdminSession) {
+      btn.style.display = "";
+      return;
+    }
+    btn.style.display = isGameOn(gameKey) ? "" : "none";
+  });
+}
+
 function showTab(tab) {
   // 게임 토글 OFF 시 진입 차단 (관리자 currentUser === null 은 통과)
   const gameKey = TAB_TO_GAME_KEY[tab];
@@ -34,6 +52,7 @@ function showTab(tab) {
     return;
   }
 
+  applyGameToggleVisibility();
   if (tab === "main") {
     showPage("main");
     renderMain();
