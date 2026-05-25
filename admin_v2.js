@@ -5,7 +5,7 @@ const GAME_TOGGLES_META = [
   { key: "snack", label: "간식 베팅", emoji: "🎯" },
   { key: "holdjak", label: "홀짝", emoji: "🎲" },
   { key: "slot", label: "슬롯", emoji: "🎰" },
-  { key: "pvp", label: "PvP", emoji: "✊" },
+  { key: "tournament", label: "토너먼트", emoji: "🏆" },
   { key: "roulette", label: "룰렛", emoji: "🎡" },
   { key: "horserace", label: "경마", emoji: "🐎" },
   { key: "lottery", label: "복권", emoji: "🎟️" },
@@ -489,7 +489,7 @@ function getLogCategory(action) {
     return "user";
   if (action.startsWith("notice_")) return "notice";
   if (
-    /^(roulette|horserace|lottery|stock|holdjak|slot|pvp|exchange|snack|bet|raffle)/.test(
+    /^(roulette|horserace|lottery|stock|holdjak|slot|tournament|pvp|exchange|snack|bet|raffle)/.test(
       action
     )
   )

@@ -14,7 +14,7 @@ Firebase Realtime Database 기반의 멀티플레이어 미니게임 모음 — 
 | 🎯 간식 베팅 | 🎳 볼 | 관리자가 결과 입력, 가장 많이 베팅한 간식이 분배 |
 | 🎲 홀짝 | 🪙 코인 | 50초 카운트다운, 어드민/랜덤 모드 선택 |
 | 🎰 슬롯 | 🪙 코인 | 6심볼, 가중치/배율 관리자 조정 가능 |
-| ✊ PvP 가위바위보 | 🪙 코인 | 관리자 승인형 1:1 베팅 |
+| 🏆 토너먼트 | 🪙 코인 | 참가비→상금풀 싱글 엘리미네이션 가위바위보, 우승자(±준우승) 분배 |
 
 ### 🤖 자동 게임 (라운드 단위 동기화 애니메이션)
 | 게임 | 통화 | 핵심 |
@@ -52,7 +52,7 @@ Firebase Realtime Database 기반의 멀티플레이어 미니게임 모음 — 
 ├── betting.js            # 🎯 간식 베팅 + 리더보드/현황판
 ├── holdjak.js            # 🎲 홀짝
 ├── slot.js               # 🎰 슬롯 + 잭팟 배너
-├── pvp.js                # ✊ PvP 가위바위보
+├── tournament.js         # 🏆 토너먼트 (싱글 엘리미네이션 가위바위보)
 ├── roulette.js           # 🎡 룰렛
 ├── horserace.js          # 🐎 경마
 ├── lottery.js            # 🎟️ 복권
@@ -61,7 +61,7 @@ Firebase Realtime Database 기반의 멀티플레이어 미니게임 모음 — 
 ├── exchange.js           # 💱 환전소
 ├── rescue.js             # 🆘 구조 센터
 │
-├── admin.js              # 관리자: 간식/유저/홀짝/슬롯/환전/PvP 패널
+├── admin.js              # 관리자: 간식/유저/홀짝/슬롯/환전/토너먼트 패널
 ├── admin_v2.js           # 관리자 v2: 게임 토글/공지/관리자 로그/유저 ± 조정/초대코드
 ├── autoschedule.js       # 경마·복권·간식 베팅 자동 실행 스케줄러
 │
@@ -93,12 +93,12 @@ store/
     stockPositions: { [assetId]: {qty, avgPrice} },
     fortuneCard, lastRescue, ...
   }
-  gameToggles: { snack, holdjak, slot, pvp, roulette, horserace, lottery, stock }
+  gameToggles: { snack, holdjak, slot, tournament, roulette, horserace, lottery, stock }
   settings: { inviteCode, bettingSchedule: {enabled, startHour, ...} }
   holdjak: { round, status, result, history }
   slot: { payouts, probabilities }
   exchange: { startedAt, intervalMin, rates }
-  pvp: { [matchId]: {...} }
+  tournament: { status, entryCost, prizePool, runnerUpPct, participants, matches, championUid, runnerUpUid }
   roulette: { round, status, result, history }
   horserace: { round, status, horses, winner, history, schedule }
   lottery: { round, status, numbers, payouts, ticketPrice, history, schedule }

@@ -203,6 +203,14 @@ v2 명세 외, 실사용 피드백 기반으로 추가된 개선/수정 사항�
   - 주식 페이지에 최근 상장폐지 로그(유저별 환불액) 표시 + 어느 페이지에서나 뜨는 토스트 알림
   - 데이터: `stockMarket.delistings: [{ ts, assetId, name, lastPrice, refunds: {uid: amount} }]`, `stockMarket.assets[].lowStreak`
 
+### 🏆 토너먼트 (1:1 PvP 대체)
+- 기존 1:1 PvP는 "일부러 져주기"로 특정 계정에 코인을 직송할 수 있어 다중계정 몰아주기 통로였음 → **완전 제거**하고 싱글 엘리미네이션 토너먼트로 교체.
+  - 참가비를 모아 상금풀 적립 → 무작위 브래킷 배정 → 라운드별 가위바위보 → 우승자(설정 시 준우승 %) 분배. 상대를 고를 수 없어 직송이 구조적으로 불가, 참가비 소각으로 알트 farming 이득도 감소.
+  - 흐름: 관리자 모집 시작(`registering`) → 유저 참가(코인 차감·풀 적립) → 관리자 시작(`active`, `buildBracket`로 부전승 포함 대진 생성) → next 포인터로 승자 자동 전파 → 결승 종료 시 `paid` 플래그 트랜잭션으로 멱등 정산. 무승부는 자동 재대결, 60초 미선택은 기권 패(둘 다 미선택은 랜덤).
+  - 데이터: `store.tournament = { status, entryCost, prizePool, runnerUpPct, participants, matches:{ [id]:{round,a,b,choiceA,choiceB,winner,status,next,nextSlot,isFinal} }, championUid, runnerUpUid, paid }`
+  - 파일: `tournament.js`(신규, `pvp.js` 삭제), `index.html`(page-tournament + nav/관리자 패널), `store.js`·`ui.js`·`admin.js`·`admin_v2.js`(pvp→tournament 배선), 보안규칙 `store/tournament`.
+  - 관리자 도구: 참가 모집/시작/취소(전원 환불), 진행 중 강제 판정·무효화(전원 환불).
+
 ### 게임 알림 / 연출
 - `580e103` feat(horserace): 라운드 정산(done) 시 베팅자에게 승/패 토스트 알림 (페이지 무관, 첫 동기화는 스킵해 묵은 결과 스팸 방지)
 - `9757cd5` polish(horserace,stock):

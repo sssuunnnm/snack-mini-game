@@ -14,7 +14,7 @@ const TAB_TO_GAME_KEY = {
   main: "snack",
   holdjak: "holdjak",
   slot: "slot",
-  pvp: "pvp",
+  tournament: "tournament",
   roulette: "roulette",
   horserace: "horserace",
   lottery: "lottery",
@@ -65,10 +65,10 @@ function showTab(tab) {
     showPage("slot");
     renderSlot();
 
-  } else if (tab === "pvp") {
-    showPage("pvp");
-    renderPvp();
-    checkPvpTurn();
+  } else if (tab === "tournament") {
+    showPage("tournament");
+    renderTournament();
+    checkTournamentTurn();
 
   } else if (tab === "my") {
     showPage("my");

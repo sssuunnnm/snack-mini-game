@@ -85,7 +85,8 @@ function renderAdmin() {
   renderAdminHJSection();
   renderAdminExchange();
   renderAdminSlotPanel();
-  renderAdminPvpSection();
+  if (typeof renderAdminTournamentSection === "function")
+    renderAdminTournamentSection();
   if (typeof renderAdminRoulettePanel === "function")
     renderAdminRoulettePanel();
   if (typeof renderAdminHorseracePanel === "function")

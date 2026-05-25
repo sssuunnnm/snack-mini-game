@@ -6,7 +6,7 @@ const DEFAULT_GAME_TOGGLES = {
   snack: true,
   holdjak: true,
   slot: true,
-  pvp: true,
+  tournament: true,
   roulette: false,
   horserace: false,
   lottery: false,
@@ -27,7 +27,7 @@ let store = {
     history: [],
   },
   slot: { lastPlayed: {} },
-  pvp: {},
+  tournament: { status: "idle" },
   jackpot: null,
   exchange: { startedAt: null, intervalMin: 10, rates: [100, 200, 500] },
   gameToggles: { ...DEFAULT_GAME_TOGGLES },
@@ -152,7 +152,7 @@ function startSync() {
       history: [],
     };
     store.slot = val.slot || { lastPlayed: {} };
-    store.pvp = val.pvp || {};
+    store.tournament = val.tournament || { status: "idle" };
     store.jackpot = val.jackpot || null;
     store.exchange = val.exchange || {
       startedAt: null,
@@ -260,9 +260,9 @@ function startSync() {
       else if (id === "page-board") renderBoard();
       else if (id === "page-holdjak") renderHoldjak();
       else if (id === "page-slot") renderSlot();
-      else if (id === "page-pvp") {
-        renderPvp();
-        checkPvpTurn();
+      else if (id === "page-tournament") {
+        renderTournament();
+        checkTournamentTurn();
       } else if (id === "page-exchange") renderExchange();
       else if (id === "page-rescue") renderRescue();
       else if (id === "page-roulette") renderRoulette();
@@ -390,7 +390,7 @@ function useFallback() {
         history: [],
       },
       slot: { lastPlayed: {} },
-      pvp: {},
+      tournament: { status: "idle" },
       jackpot: null,
       exchange: { startedAt: null, intervalMin: 10, rates: [100, 200, 500] },
       gameToggles: { ...DEFAULT_GAME_TOGGLES },
