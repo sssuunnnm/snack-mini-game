@@ -221,13 +221,10 @@ function selectHJ(choice) {
 function setHJBetAmount(val) {
   const u = store.users[currentUser];
   if (!u) return;
+  // 입력값은 음수가 아닌 정수로만 보정한다. 잔액 초과 여부는 베팅 확정
+  // 시점(placeHJBet)에서 검증하므로, 오타로 전액이 베팅되는 일이 없다.
   let n = parseInt(val);
   if (isNaN(n) || n < 0) n = 0;
-  const max = u.coins || 0;
-  if (n > max) {
-    toast(`최대 ${max}🪙 까지 가능`, "error");
-    n = max;
-  }
   hjBetAmount = n;
   const inp = document.getElementById("hj-bet-amount");
   if (inp && n !== parseInt(inp.value)) inp.value = n;
@@ -247,8 +244,11 @@ function updateHJBetDisplay() {
     if (document.activeElement !== inp) inp.value = hjBetAmount;
     inp.max = u.coins || 0;
   }
+  const remaining = (u.coins || 0) - hjBetAmount;
   document.getElementById("hj-bet-remaining").textContent =
-    `잔여 코인: ${(u.coins || 0) - hjBetAmount}개`;
+    remaining < 0
+      ? `보유 코인 부족 (최대 ${u.coins || 0}개)`
+      : `잔여 코인: ${remaining}개`;
 }
 
 // ============================
@@ -263,6 +263,11 @@ async function placeHJBet() {
   }
   if (hjBetAmount <= 0) {
     toast("베팅 코인을 1개 이상 설정하세요", "error");
+    return;
+  }
+  const myCoins = store.users[currentUser]?.coins || 0;
+  if (hjBetAmount > myCoins) {
+    toast(`보유 코인(${myCoins})을 초과했어요`, "error");
     return;
   }
 
@@ -463,7 +468,7 @@ function renderAdminHJSection() {
         style="width:100%;padding:0.75rem;border-radius:10px;border:none;font-size:1rem;font-weight:800;cursor:pointer;
           background:${isOpen ? "rgba(230,57,70,0.2)" : "rgba(6,214,160,0.2)"};
           color:${isOpen ? "#e63946" : "var(--accent3)"}">
-        ${isOpen ? "🔒 베팅 마감하기" : "✅ 베팅 오픈하기"}
+        ${isOpen ? "🔒 마감하고 결과 공개" : "✅ 베팅 오픈하기"}
       </button>
     </div>
 
@@ -530,15 +535,22 @@ async function hjToggleOpen() {
       toast("오픈 실패: " + (err.message || ""), "error");
     }
   } else {
-    try {
-      await window._update(dbRef("store/holdjak"), {
-        open: false,
-        openedAt: null,
-      });
-      toast("베팅 마감!", "success");
-    } catch (err) {
-      toast("마감 실패: " + (err.message || ""), "error");
+    // 베팅 마감 = 즉시 결과 공개 + 정산.
+    // (결과 공개 경로가 50초 카운트다운뿐이라, 결과 없이 닫기만 하면
+    //  hjNextRound(result 필요)·자동 진행(resolvedAt 필요)이 모두 막혀
+    //  라운드가 영구히 멈추는 dead-state가 발생했었음)
+    const hj = store.holdjak;
+    if (hj.result) {
+      renderAdminHJSection();
+      return;
     }
+    const isRandom = (hj.mode || "admin") === "random";
+    let result = hj.pendingResult;
+    if (isRandom || !result) {
+      const oddProb = Math.max(0, Math.min(100, parseInt(hj.oddProb ?? 50)));
+      result = Math.random() * 100 < oddProb ? "odd" : "even";
+    }
+    await hjSetResult(result);
   }
   renderAdminHJSection();
 }
