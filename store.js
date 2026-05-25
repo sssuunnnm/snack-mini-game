@@ -275,6 +275,7 @@ function startSync() {
 
     checkJackpotBanner();
     if (typeof applyGameToggleVisibility === "function") applyGameToggleVisibility();
+    if (typeof checkAchievements === "function") checkAchievements().catch(() => {});
   });
 }
 

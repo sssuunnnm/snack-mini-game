@@ -105,6 +105,10 @@ function showTab(tab) {
   } else if (tab === "raffle") {
     showPage("raffle");
     if (typeof renderRaffle === "function") renderRaffle();
+
+  } else if (tab === "achievements") {
+    showPage("achievements");
+    if (typeof renderAchievements === "function") renderAchievements();
   }
 }
 

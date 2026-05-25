@@ -405,6 +405,7 @@ async function tourneyJoin() {
     toast("참가 처리에 실패했어요. 코인은 환불됩니다.", "error");
     return;
   }
+  if (typeof markGamePlayed === 'function') markGamePlayed('tournament');
   toast("참가 완료!", "success");
 }
 
