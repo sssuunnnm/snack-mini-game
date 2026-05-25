@@ -10,7 +10,33 @@
 // }
 
 const PVP_CHOICE_TIMEOUT = 60; // 초
+const PVP_MAX_OPEN = 3; // 한 유저가 동시에 코인을 잠글 수 있는 대결 수
 let pvpChoiceTimer = null;
+
+// 코인이 잠긴 채 진행 중인(=슬롯을 차지하는) 내 대결 수.
+//  - 도전자: 신청 시점부터 코인이 잠기므로 pending_b 부터 카운트
+//  - 수비자: 수락(pending_admin) 시점부터 코인이 잠기므로 그때부터 카운트
+//    (아직 수락하지 않은 들어온 도전 pending_b 는 제외)
+function _pvpOpenCommitCount(uid) {
+  const map = store.pvp || {};
+  let n = 0;
+  for (const m of Object.values(map)) {
+    if (
+      m.challenger === uid &&
+      (m.status === "pending_b" ||
+        m.status === "pending_admin" ||
+        m.status === "active")
+    ) {
+      n++;
+    } else if (
+      m.defender === uid &&
+      (m.status === "pending_admin" || m.status === "active")
+    ) {
+      n++;
+    }
+  }
+  return n;
+}
 
 const RPS_EMOJI = { scissors: "✂️", rock: "✊", paper: "🖐️" };
 const RPS_LABEL = { scissors: "가위", rock: "바위", paper: "보" };
@@ -50,6 +76,20 @@ function renderPvp() {
     allUsers.map(([uid, usr]) => `<option value="${uid}">${usr.nick || uid}</option>`).join("") ||
     '<option value="">상대방 없음</option>';
   if (prev && allUsers.some(([uid]) => uid === prev)) sel.value = prev;
+
+  // 동시 진행 대결 슬롯 표시 + 가득 차면 신청 버튼 비활성화
+  const openCount = _pvpOpenCommitCount(currentUser);
+  const full = openCount >= PVP_MAX_OPEN;
+  const slotInfo = document.getElementById("pvp-slot-info");
+  if (slotInfo) {
+    slotInfo.innerHTML = `진행 중 <b style="color:${full ? "#e63946" : "var(--accent3)"}">${openCount}/${PVP_MAX_OPEN}</b>${full ? " · 슬롯이 가득 찼어요" : ""}<br>`;
+  }
+  const cBtn = document.getElementById("pvp-challenge-btn");
+  if (cBtn) {
+    cBtn.disabled = full;
+    cBtn.style.opacity = full ? "0.5" : "1";
+    cBtn.style.cursor = full ? "not-allowed" : "pointer";
+  }
 
   // 내 대결 목록
   renderPvpList(myMatches);
@@ -255,6 +295,10 @@ async function pvpChallenge() {
 
   if (!target) { toast("상대방을 선택하세요", "error"); return; }
   if (!amount || amount <= 0) { toast("베팅 코인을 1개 이상 입력하세요", "error"); return; }
+  if (_pvpOpenCommitCount(currentUser) >= PVP_MAX_OPEN) {
+    toast(`동시에 진행할 수 있는 대결은 최대 ${PVP_MAX_OPEN}개예요`, "error");
+    return;
+  }
 
   const id = "pvp_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
   const matchData = {
@@ -296,6 +340,10 @@ async function pvpChallenge() {
 async function pvpAccept(matchId) {
   const m = (store.pvp || {})[matchId];
   if (!m || m.status !== "pending_b") return;
+  if (_pvpOpenCommitCount(currentUser) >= PVP_MAX_OPEN) {
+    toast(`진행 중인 대결이 너무 많아요 (최대 ${PVP_MAX_OPEN}). 정리 후 수락하세요`, "error");
+    return;
+  }
 
   if (window._saveOverride) {
     const u = store.users[currentUser];
