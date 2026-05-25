@@ -101,6 +101,10 @@ function showTab(tab) {
   } else if (tab === "stock") {
     showPage("stock");
     renderStock();
+
+  } else if (tab === "raffle") {
+    showPage("raffle");
+    if (typeof renderRaffle === "function") renderRaffle();
   }
 }
 

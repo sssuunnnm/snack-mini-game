@@ -233,6 +233,15 @@ function startSync() {
       hjCountdownRunning = false;
     }
 
+    // 경마 라운드 결과 알림 (페이지 활성 여부와 무관하게 toast)
+    if (typeof notifyHorseraceResultIfNew === "function") {
+      notifyHorseraceResultIfNew();
+    }
+    // 주식 상장폐지 알림
+    if (typeof notifyStockDelistIfNew === "function") {
+      notifyStockDelistIfNew();
+    }
+
     const active = document.querySelector(".page.active");
     if (!active) return;
     const id = active.id;
@@ -260,6 +269,7 @@ function startSync() {
       else if (id === "page-horserace") renderHorserace();
       else if (id === "page-lottery") renderLottery();
       else if (id === "page-stock") renderStock();
+      else if (id === "page-raffle" && typeof renderRaffle === "function") renderRaffle();
     }
     if (id === "page-admin") renderAdmin();
 
@@ -347,6 +357,7 @@ window.addEventListener("DOMContentLoaded", () => {
     startSync();
     startNoticesSync();
     startAdminLogsSync();
+    if (typeof startRafflesSync === "function") startRafflesSync();
     if (typeof startAutoScheduler === "function") startAutoScheduler();
   });
 });
@@ -408,6 +419,9 @@ function useFallback() {
     localStorage.getItem("snackbet_adminLogs") || "null"
   );
   window._adminLogs = savedLogs || {};
+
+  // raffles 복원 (localStorage)
+  if (typeof startRafflesSync === "function") startRafflesSync();
 }
 
 // ============================

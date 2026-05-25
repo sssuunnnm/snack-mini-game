@@ -465,6 +465,11 @@ const ACTION_LABELS = {
   horserace_schedule: "경마 자동운영",
   lottery_schedule: "복권 자동운영",
   betting_schedule: "베팅 자동운영",
+  raffle_create: "추첨 생성",
+  raffle_draw: "추첨 진행",
+  raffle_cancel: "추첨 취소",
+  raffle_delete: "추첨 삭제",
+  stock_delist: "주식 상장폐지",
 };
 
 const CATEGORY_COLORS = {
@@ -484,7 +489,7 @@ function getLogCategory(action) {
     return "user";
   if (action.startsWith("notice_")) return "notice";
   if (
-    /^(roulette|horserace|lottery|stock|holdjak|slot|pvp|exchange|snack|bet)/.test(
+    /^(roulette|horserace|lottery|stock|holdjak|slot|pvp|exchange|snack|bet|raffle)/.test(
       action
     )
   )

@@ -30,6 +30,9 @@ Firebase Realtime Database 기반의 멀티플레이어 미니게임 모음 — 
 - 🔮 **운세 카드**: 첫 로그인 시 1~80코인 분배 (등급별 가중치)
 - 📢 **공지 시스템**: 관리자 → 모든 유저 상단 fixed 배너
 - 🏆 **리더보드 / 📊 현황판**: 실시간 순위 + 온라인 presence
+- 🔑 **초대코드 가입**: 신규 가입 시 관리자가 설정한 초대코드 검증
+- ⏱️ **자동 스케줄러**: 경마/복권/룰렛 라운드를 시간대 + 주기로 자동 실행
+- 🎁 **추첨 (raffle)**: 관리자가 상품/참가비/당첨자 수 설정 → 유저 응모 → 랜덤 추첨
 
 ---
 
@@ -54,11 +57,13 @@ Firebase Realtime Database 기반의 멀티플레이어 미니게임 모음 — 
 ├── horserace.js          # 🐎 경마
 ├── lottery.js            # 🎟️ 복권
 ├── stockgame.js          # 📈 주식
+├── raffle.js             # 🎁 추첨 (당첨자 뽑기)
 ├── exchange.js           # 💱 환전소
 ├── rescue.js             # 🆘 구조 센터
 │
 ├── admin.js              # 관리자: 간식/유저/홀짝/슬롯/환전/PvP 패널
-├── admin_v2.js           # 관리자 v2: 게임 토글/공지/관리자 로그/유저 ± 조정
+├── admin_v2.js           # 관리자 v2: 게임 토글/공지/관리자 로그/유저 ± 조정/초대코드
+├── autoschedule.js       # 경마·복권·간식 베팅 자동 실행 스케줄러
 │
 ├── SNACK_BETTING_V2.md   # v2 확장 명세서
 ├── CHANGELOG.md          # v2 작업 1~11번 진행 상황
@@ -89,17 +94,19 @@ store/
     fortuneCard, lastRescue, ...
   }
   gameToggles: { snack, holdjak, slot, pvp, roulette, horserace, lottery, stock }
+  settings: { inviteCode, bettingSchedule: {enabled, startHour, ...} }
   holdjak: { round, status, result, history }
   slot: { payouts, probabilities }
   exchange: { startedAt, intervalMin, rates }
   pvp: { [matchId]: {...} }
   roulette: { round, status, result, history }
-  horserace: { round, status, horses, winner, history }
-  lottery: { round, status, numbers, payouts, ticketPrice, history }
+  horserace: { round, status, horses, winner, history, schedule }
+  lottery: { round, status, numbers, payouts, ticketPrice, history, schedule }
   stockMarket: { assets, lastUpdated, volatility }
   jackpot: { nick, coins, ts }
 
 notices/{noticeId}: { title, body, createdAt, createdBy, isActive }
+raffles/{raffleId}: { title, prize, entryCost, maxWinners, status, entries: {uid: {nick,ts}}, winners: [...] }
 adminLogs/{logId}: { action, detail, ts, admin }
 presence/{uid}: { nick, lastActive }
 logs/rescue/{ts}: { uid, nick, reward, mult, ts }

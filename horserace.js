@@ -7,7 +7,7 @@ const DEFAULT_HORSES = [
   { id: "h1", name: "썬더", emoji: "🐎", odds: 2 },
   { id: "h2", name: "라이트닝", emoji: "🐴", odds: 3 },
   { id: "h3", name: "스톰", emoji: "🦄", odds: 4 },
-  { id: "h4", name: "블레이즈", emoji: "🦓", odds: 5 },
+  { id: "h4", name: "블레이즈", emoji: "🐎", odds: 5 },
 ];
 
 // 글로벌 상태
@@ -16,6 +16,46 @@ let horseBetAmount = 0;
 let _horseRaceTimer = null;
 let _horseRaceStartedFor = null;
 let _horsePending = false;
+let _horseLastNotifiedRound = null;
+let _horseNotifyInitialized = false;
+
+// 라운드가 'done'으로 새로 전환된 시점에 베팅한 유저에게 toast 알림
+// (페이지에 안 들어와 있어도 결과를 알 수 있도록 store sync 단계에서 호출)
+function notifyHorseraceResultIfNew() {
+  if (!currentUser) return;
+  const h = getHorserace();
+  // 첫 sync는 알림 스킵 — 이전 세션의 결과로 toast 스팸되는 것 방지
+  if (!_horseNotifyInitialized) {
+    _horseNotifyInitialized = true;
+    if (h.status === "done") _horseLastNotifiedRound = h.round;
+    return;
+  }
+  if (h.status !== "done" || !h.winner) return;
+  if (_horseLastNotifiedRound === h.round) return;
+  _horseLastNotifiedRound = h.round;
+
+  const u = store.users?.[currentUser];
+  if (!u) return;
+  const bet = (u.horseraceBets || {})[h.round];
+  if (!bet) return; // 베팅 안 한 유저는 알림 안 보냄
+
+  const horses = Array.isArray(h.horses) ? h.horses : Object.values(h.horses || {});
+  const winnerHorse = horses.find((x) => x.id === h.winner);
+  const winnerName = winnerHorse?.name || "?";
+  const won = bet.horseId === h.winner;
+  const wonAmount =
+    bet.won != null
+      ? bet.won
+      : won
+        ? Math.round(bet.amount * (parseFloat(winnerHorse?.odds) || 1))
+        : 0;
+
+  if (won) {
+    toast(`🏆 ${winnerName} 우승! +${wonAmount}🪙 획득`, "success");
+  } else {
+    toast(`🐎 ${winnerName} 우승 — 베팅 ${bet.amount}🪙 미적중`, "error");
+  }
+}
 
 function getHorserace() {
   const h = store.horserace || {};
@@ -47,11 +87,16 @@ function _hash01(seed) {
 }
 
 function getHorseProgress(round, horseId, isWinner, elapsed) {
-  const pct = Math.min(1, elapsed / HORSERACE_RACE_MS);
-  if (isWinner) return 100 * pct;
-  const speedRng = _hash01(`${round}:${horseId}`); // 0~1
-  const targetMax = 55 + speedRng * 38; // 55~93
-  return targetMax * pct;
+  const t = Math.min(1, elapsed / HORSERACE_RACE_MS);
+  const target = isWinner ? 100 : 55 + _hash01(`${round}:${horseId}`) * 38; // 55~93
+  // 기본 단조 증가 (도착선까지 직선)
+  const base = target * t;
+  // 디케이 사인 지터: 시작·중반에 진동(추월·접전), 끝에서는 0 → 결승선은 정확히 target
+  const phase = _hash01(`${round}:${horseId}:p`) * Math.PI * 2;
+  const freq = 2.5 + _hash01(`${round}:${horseId}:f`) * 1.5; // 2.5~4 사이클
+  const amplitude = 4 * (1 - t); // ±4% → 0
+  const jitter = amplitude * Math.sin(t * Math.PI * 2 * freq + phase);
+  return Math.max(0, Math.min(100, base + jitter));
 }
 
 // ============================
@@ -72,12 +117,28 @@ function renderHorserace() {
 
   const canBet = status === "open";
 
+  // 말별 베팅 분포 집계 (모든 유저 합산)
+  const betStats = {};
+  let totalRoundCoins = 0;
+  Object.values(store.users || {}).forEach((usr) => {
+    const b = (usr.horseraceBets || {})[round];
+    if (!b) return;
+    if (!betStats[b.horseId]) betStats[b.horseId] = { count: 0, coins: 0 };
+    betStats[b.horseId].count += 1;
+    betStats[b.horseId].coins += b.amount || 0;
+    totalRoundCoins += b.amount || 0;
+  });
+
   // 말 선택 버튼들
   const horsesHtml = horses
     .map((horse) => {
       const isSel = horseSelectedId === horse.id;
       const isWinner = h.winner === horse.id;
       const isMyBet = myBet && myBet.horseId === horse.id;
+      const stat = betStats[horse.id];
+      const sharePct = totalRoundCoins > 0
+        ? Math.round(((stat?.coins || 0) / totalRoundCoins) * 100)
+        : 0;
       return `
       <button class="horse-card ${isSel ? "selected" : ""} ${isWinner && status === "done" ? "winner" : ""}"
         onclick="selectHorse('${horse.id}')"
@@ -85,6 +146,11 @@ function renderHorserace() {
         <div class="horse-emoji">${horse.emoji || "🐎"}</div>
         <div class="horse-name">${escHtml(horse.name)}</div>
         <div class="horse-odds">×${horse.odds}</div>
+        ${stat
+          ? `<div class="horse-bet-dist">
+              👥 ${stat.count}명 · ${stat.coins}🪙${totalRoundCoins > 0 ? ` · ${sharePct}%` : ""}
+            </div>`
+          : `<div class="horse-bet-dist" style="opacity:0.4">베팅 없음</div>`}
         ${isMyBet ? `<div class="horse-mybet">내 ${myBet.amount}🪙</div>` : ""}
         ${isWinner && status === "done" ? `<div class="horse-winner-tag">🏆 우승</div>` : ""}
       </button>`;

@@ -161,3 +161,35 @@
 ---
 
 _v2 명세서 원본: [`SNACK_BETTING_V2.md`](./SNACK_BETTING_V2.md)_
+
+---
+
+## 🔧 v2 이후 후속 패치
+
+v2 명세 외, 실사용 피드백 기반으로 추가된 개선/수정 사항입니다.
+
+### 인증 / 가입
+- `0e79789` feat(auth): 신규 가입 시 초대코드 게이트 추가
+- `594b27b` chore(rules): 초대코드 저장을 위해 `store/settings` 관리자 write 허용
+- `3e6e3b5` fix(auth): 새로고침 시 익명 UID 보존
+- `78ac2b1` fix(auth): anon-uid 초기화 완료 전 로그인 실패하지 않도록 대기
+
+### 자동 게임 스케줄
+- `0a6e566` feat(admin): 경마/복권 자동 실행 스케줄 (시간대 + 주기) 추가
+- `ead1bba` fix(scheduler): racing/drawn 상태에 멈춘 라운드 해제 + 저장된 스케줄 표시
+- `b993561` feat(betting): 자동 실행 스케줄 + 룰렛 per-user 스핀(50코인 수수료) 전환
+
+### 베팅 UX
+- `57b4c64` feat(betting): 새 베팅 윈도우 시작 시 이전 베팅 자동 환불 + 운세 추첨 시간 연장
+- `1a0a5ae` feat(bet-ui): +/- 버튼 외에 직접 숫자 입력 허용
+- `cf879f8` feat(holdjak): 결과 공개 후 다음 라운드로 자동 진행
+
+### 관리자
+- `7a2ca05` feat(admin): 메인 관리자 페이지에 간식별 베팅 내역 표시
+- `cbce38f` chore(firebase): Firebase 프로젝트를 `snack-mini-game`으로 전환
+
+### 신규 게임
+- **🎁 추첨 (raffle)** — 관리자가 상품·참가비·당첨자 수를 설정해 추첨 이벤트 생성. 유저가 응모하면 코인이 차감되고, 관리자가 추첨하면 Fisher–Yates 셔플로 랜덤 N명 선정. 취소 시 응모자 코인 자동 환불.
+  - 데이터: `raffles/{raffleId}: { title, prize, entryCost, maxWinners, status, entries: {uid: {nick,ts}}, winners: [...] }`
+  - 파일: `raffle.js` (신규), `index.html` (page-raffle 추가), `admin.js` (관리 패널 호출), `admin_v2.js` (로그 라벨)
+  - 보안 규칙: `raffles/` 노드 추가 (auth 사용자 read/write — 룰렛/경마/복권과 동일 정책)
