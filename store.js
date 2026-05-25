@@ -264,6 +264,7 @@ function startSync() {
     if (id === "page-admin") renderAdmin();
 
     checkJackpotBanner();
+    if (typeof applyGameToggleVisibility === "function") applyGameToggleVisibility();
   });
 }
 

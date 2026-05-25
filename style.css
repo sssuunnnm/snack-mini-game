@@ -106,6 +106,55 @@ header {
   margin: 0 auto;
   padding: 1rem 1.2rem 2rem;
 }
+
+/* ── 관리자 페이지: 데스크탑 다단 그리드 ── */
+@media (min-width: 820px) {
+  #page-admin .container,
+  #page-admin-users .container {
+    max-width: 1200px;
+    padding: 1.25rem 1.5rem 3rem;
+  }
+  #page-admin .container {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+    gap: 1rem;
+    align-items: start;
+  }
+  /* 첫 번째 카드(게임 ON/OFF)와 베팅 토글은 자주 보는 컨트롤이라 한 줄에 */
+  #page-admin .container > .card:nth-child(1),
+  #page-admin .container > .card:nth-child(2) {
+    grid-column: 1 / -1;
+  }
+  #page-admin .admin-section {
+    margin-bottom: 0; /* 그리드 gap이 마진 대신 */
+  }
+  /* admin-users 페이지 테이블 가독성 */
+  #page-admin-users .container {
+    max-width: 1100px;
+  }
+}
+
+@media (min-width: 1280px) {
+  #page-admin .container {
+    grid-template-columns: repeat(3, 1fr);
+    max-width: 1400px;
+  }
+  /* 3컬럼에서는 컨트롤 카드가 컬럼 2개만 차지하도록 (베팅 토글) */
+  #page-admin .container > .card:nth-child(1) {
+    grid-column: 1 / -1; /* 게임 ON/OFF는 전체 */
+  }
+  #page-admin .container > .card:nth-child(2) {
+    grid-column: span 2; /* 베팅 + 자동 운영 */
+  }
+}
+
+/* 데스크탑에서 하단 nav 없는 어드민 페이지 패딩 정리 */
+@media (min-width: 820px) {
+  #page-admin .pb-nav,
+  #page-admin-users .pb-nav {
+    padding-bottom: 2rem !important;
+  }
+}
 .card {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -1013,6 +1062,11 @@ input.bet-num:focus {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0.5rem;
+}
+@media (min-width: 820px) {
+  .game-toggles-grid {
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  }
 }
 .game-toggle-item {
   display: flex;

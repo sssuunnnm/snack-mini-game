@@ -158,6 +158,7 @@ async function loginOrRegister() {
 function _afterLogin(u) {
   startPresence(currentUser, currentNick); // onDisconnect 등록 + presence 기록
   watchPresence();                          // presence/ 구독 → 온라인 현황 유지
+  if (typeof applyGameToggleVisibility === "function") applyGameToggleVisibility();
   if (!u.surveyed) showFortunePage();
   else {
     showPage("main");
