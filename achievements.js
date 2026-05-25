@@ -252,3 +252,47 @@ function renderAchievements() {
     }).join('')}
   `;
 }
+
+// ============================
+//  ADMIN PANEL
+// ============================
+function renderAdminAchievementsPanel() {
+  const el = document.getElementById('admin-achievements-panel');
+  if (!el) return;
+
+  const users = Object.values(store.users || {});
+  if (!users.length) {
+    el.innerHTML = '<div style="font-size:0.82rem;color:var(--text-muted)">참가자 없음</div>';
+    return;
+  }
+
+  // 업적별 달성 인원 집계
+  const counts = {};
+  ACHIEVEMENTS.forEach(a => { counts[a.id] = 0; });
+  users.forEach(u => {
+    const claimed = u.achievements || {};
+    ACHIEVEMENTS.forEach(a => { if (claimed[a.id]) counts[a.id]++; });
+  });
+
+  el.innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.4rem">
+      ${ACHIEVEMENTS.map(a => {
+        const n = counts[a.id];
+        const pct = Math.round((n / users.length) * 100);
+        return `
+          <div style="background:var(--surface2);border-radius:10px;padding:0.5rem 0.65rem">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.25rem">
+              <div style="font-size:0.82rem;font-weight:800">${a.emoji} ${a.name}</div>
+              <div style="font-size:0.78rem;color:${n > 0 ? 'var(--accent3)' : 'var(--text-muted)'};font-weight:700">${n}명</div>
+            </div>
+            <div style="height:4px;background:var(--surface);border-radius:2px;overflow:hidden">
+              <div style="height:100%;width:${pct}%;background:linear-gradient(90deg,var(--accent3),var(--accent2));border-radius:2px;transition:width 0.4s"></div>
+            </div>
+          </div>`;
+      }).join('')}
+    </div>
+    <div style="margin-top:0.5rem;font-size:0.72rem;color:var(--text-muted);text-align:right">
+      전체 ${users.length}명 기준
+    </div>
+  `;
+}
