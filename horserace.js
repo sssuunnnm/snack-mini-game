@@ -384,6 +384,7 @@ async function placeHorseBet() {
     if (!tx.committed) throw new Error("코인 부족 또는 이미 베팅");
     horseBetAmount = 0;
     horseSelectedId = null;
+    if (typeof markGamePlayed === 'function') markGamePlayed('horserace');
     toast("베팅 완료!", "success");
   } catch (err) {
     toast(err.message || "베팅 실패", "error");

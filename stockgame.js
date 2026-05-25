@@ -343,6 +343,7 @@ async function tradeStockBuy() {
       }
     );
     if (!tx.committed) throw new Error("코인 부족");
+    if (typeof markGamePlayed === 'function') markGamePlayed('stock');
     toast(`📈 ${asset.name} ${qty}주 매수 (-${cost}🪙)`, "success");
   } catch (e) {
     toast(e.message || "매수 실패", "error");

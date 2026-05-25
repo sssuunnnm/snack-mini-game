@@ -98,6 +98,7 @@ function renderAdmin() {
   if (typeof renderAdminRafflePanel === "function")
     renderAdminRafflePanel();
   renderNoticeSection();
+  if (typeof renderAdminAchievementsPanel === "function") renderAdminAchievementsPanel();
   renderAdminLogs();
 
   const qTypeEl = document.getElementById("new-q-type");
@@ -313,12 +314,15 @@ function renderAdminUsers() {
           .filter((s) => (u.bets || {})[s.id])
           .map((s) => `${s.emoji}${u.bets[s.id]}`)
           .join(" ");
+        const achBadges = typeof ACHIEVEMENTS !== "undefined"
+          ? ACHIEVEMENTS.filter(a => (u.achievements || {})[a.id]).map(a => a.emoji).join("")
+          : "";
         return `
         <div style="display:grid;grid-template-columns:1fr 76px 76px 38px 48px;gap:0.3rem;
           padding:0.55rem 0.5rem;border-bottom:1px solid var(--border);align-items:center"
           id="user-row-${uid}">
           <div>
-            <div style="font-weight:800;font-size:0.88rem">${displayNick}</div>
+            <div style="font-weight:800;font-size:0.88rem">${displayNick}${achBadges ? `<span style="font-size:0.78rem;margin-left:0.3rem;opacity:0.85">${achBadges}</span>` : ""}</div>
             ${betDetail ? `<div style="font-size:0.68rem;color:var(--text-muted);margin-top:0.1rem">${betDetail}</div>` : ""}
           </div>
           <div style="display:flex;align-items:center;gap:2px;justify-content:center">

@@ -293,6 +293,8 @@ async function spinRoulette() {
     return;
   }
 
+  if (typeof markGamePlayed === 'function') markGamePlayed('roulette');
+
   // 결과 애니메이션 시간 대기 후 토스트 & 재렌더
   setTimeout(() => {
     _roulettePending = false;

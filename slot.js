@@ -145,6 +145,7 @@ async function spinSlot() {
       userData.coins = userData.coins - bet + winCoins;
       userData.slotSpinCount = spinCount;
       userData.lastSlotResult = { symbols, key, mult, bet, winCoins };
+      if (mult >= 5) userData.slotBigWin = true;
 
       return userData; // 커밋
     });
