@@ -221,13 +221,10 @@ function selectHJ(choice) {
 function setHJBetAmount(val) {
   const u = store.users[currentUser];
   if (!u) return;
+  // 입력값은 음수가 아닌 정수로만 보정한다. 잔액 초과 여부는 베팅 확정
+  // 시점(placeHJBet)에서 검증하므로, 오타로 전액이 베팅되는 일이 없다.
   let n = parseInt(val);
   if (isNaN(n) || n < 0) n = 0;
-  const max = u.coins || 0;
-  if (n > max) {
-    toast(`최대 ${max}🪙 까지 가능`, "error");
-    n = max;
-  }
   hjBetAmount = n;
   const inp = document.getElementById("hj-bet-amount");
   if (inp && n !== parseInt(inp.value)) inp.value = n;
@@ -247,8 +244,11 @@ function updateHJBetDisplay() {
     if (document.activeElement !== inp) inp.value = hjBetAmount;
     inp.max = u.coins || 0;
   }
+  const remaining = (u.coins || 0) - hjBetAmount;
   document.getElementById("hj-bet-remaining").textContent =
-    `잔여 코인: ${(u.coins || 0) - hjBetAmount}개`;
+    remaining < 0
+      ? `보유 코인 부족 (최대 ${u.coins || 0}개)`
+      : `잔여 코인: ${remaining}개`;
 }
 
 // ============================
@@ -263,6 +263,11 @@ async function placeHJBet() {
   }
   if (hjBetAmount <= 0) {
     toast("베팅 코인을 1개 이상 설정하세요", "error");
+    return;
+  }
+  const myCoins = store.users[currentUser]?.coins || 0;
+  if (hjBetAmount > myCoins) {
+    toast(`보유 코인(${myCoins})을 초과했어요`, "error");
     return;
   }
 
