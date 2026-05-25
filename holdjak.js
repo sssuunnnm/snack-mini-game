@@ -463,7 +463,7 @@ function renderAdminHJSection() {
         style="width:100%;padding:0.75rem;border-radius:10px;border:none;font-size:1rem;font-weight:800;cursor:pointer;
           background:${isOpen ? "rgba(230,57,70,0.2)" : "rgba(6,214,160,0.2)"};
           color:${isOpen ? "#e63946" : "var(--accent3)"}">
-        ${isOpen ? "🔒 베팅 마감하기" : "✅ 베팅 오픈하기"}
+        ${isOpen ? "🔒 마감하고 결과 공개" : "✅ 베팅 오픈하기"}
       </button>
     </div>
 
@@ -530,15 +530,22 @@ async function hjToggleOpen() {
       toast("오픈 실패: " + (err.message || ""), "error");
     }
   } else {
-    try {
-      await window._update(dbRef("store/holdjak"), {
-        open: false,
-        openedAt: null,
-      });
-      toast("베팅 마감!", "success");
-    } catch (err) {
-      toast("마감 실패: " + (err.message || ""), "error");
+    // 베팅 마감 = 즉시 결과 공개 + 정산.
+    // (결과 공개 경로가 50초 카운트다운뿐이라, 결과 없이 닫기만 하면
+    //  hjNextRound(result 필요)·자동 진행(resolvedAt 필요)이 모두 막혀
+    //  라운드가 영구히 멈추는 dead-state가 발생했었음)
+    const hj = store.holdjak;
+    if (hj.result) {
+      renderAdminHJSection();
+      return;
     }
+    const isRandom = (hj.mode || "admin") === "random";
+    let result = hj.pendingResult;
+    if (isRandom || !result) {
+      const oddProb = Math.max(0, Math.min(100, parseInt(hj.oddProb ?? 50)));
+      result = Math.random() * 100 < oddProb ? "odd" : "even";
+    }
+    await hjSetResult(result);
   }
   renderAdminHJSection();
 }
