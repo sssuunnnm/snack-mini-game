@@ -193,3 +193,20 @@ v2 명세 외, 실사용 피드백 기반으로 추가된 개선/수정 사항�
   - 데이터: `raffles/{raffleId}: { title, prize, entryCost, maxWinners, status, entries: {uid: {nick,ts}}, winners: [...] }`
   - 파일: `raffle.js` (신규), `index.html` (page-raffle 추가), `admin.js` (관리 패널 호출), `admin_v2.js` (로그 라벨)
   - 보안 규칙: `raffles/` 노드 추가 (auth 사용자 read/write — 룰렛/경마/복권과 동일 정책)
+
+### 주식 상장폐지
+- `1885bd8` feat(stock): 가격 1에서 3틱 연속 시 상장폐지
+  - 가격 ≤ 5일 때 가산 지터 추가 — 정수 반올림 바닥 트랩 회피 (`1 × 1.15 → 반올림 → 1` 무한 정체 해결)
+  - 종목별 `lowStreak` 추적, streak ≥ 3이면 상장폐지
+  - 상장폐지 시 보유자에게 `lastPrice × qty × 0.5` 트랜잭션 환불
+  - `lowStreak ≥ 1`인 종목 카드에 'risk' 배지 표시
+  - 주식 페이지에 최근 상장폐지 로그(유저별 환불액) 표시 + 어느 페이지에서나 뜨는 토스트 알림
+  - 데이터: `stockMarket.delistings: [{ ts, assetId, name, lastPrice, refunds: {uid: amount} }]`, `stockMarket.assets[].lowStreak`
+
+### 게임 알림 / 연출
+- `580e103` feat(horserace): 라운드 정산(done) 시 베팅자에게 승/패 토스트 알림 (페이지 무관, 첫 동기화는 스킵해 묵은 결과 스팸 방지)
+- `9757cd5` polish(horserace,stock):
+  - 경마: 각 마리 카드에 베팅 인원/코인/점유율 표시
+  - 경마: 트랙 애니메이션에 감쇠 사인 지터 추가 (역전 연출)
+  - 경마: 기본 이모지 🦓 → 🐎 교체
+  - 주식: 30초 자동 틱은 어드민 로그에 기록하지 않음 (4시간당 480건 폭주 방지)

@@ -22,7 +22,7 @@ Firebase Realtime Database 기반의 멀티플레이어 미니게임 모음 — 
 | 🎡 룰렛 | 🪙 코인 | 6옵션 + 숫자 직접, conic-gradient 휠 |
 | 🐎 경마 | 🪙 코인 | 3~6마리 가변, hash 기반 트랙 동기화 |
 | 🎟️ 복권 | 🪙 코인 | 6/45, 1초 간격 공 순차 등장 |
-| 📈 주식 | 🪙 코인 | SVG 스파크라인, 30초 자동 틱 |
+| 📈 주식 | 🪙 코인 | SVG 스파크라인, 30초 자동 틱, 3틱 연속 최저가 시 상장폐지(50% 환불) |
 
 ### 💰 보조 시스템
 - 💱 **환전소**: 코인 → 볼 (단계별 환율 상승)
@@ -102,7 +102,7 @@ store/
   roulette: { round, status, result, history }
   horserace: { round, status, horses, winner, history, schedule }
   lottery: { round, status, numbers, payouts, ticketPrice, history, schedule }
-  stockMarket: { assets, lastUpdated, volatility }
+  stockMarket: { assets, lastUpdated, volatility, delistings }  # assets[].lowStreak, delistings: 상장폐지 로그
   jackpot: { nick, coins, ts }
 
 notices/{noticeId}: { title, body, createdAt, createdBy, isActive }
