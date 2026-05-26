@@ -25,6 +25,13 @@ let store = {
     pendingResult: null,
     openedAt: null,
     history: [],
+    schedule: {
+      enabled: false,
+      startHour: 18,
+      startMin: 0,
+      endHour: 22,
+      endMin: 0,
+    },
   },
   slot: { lastPlayed: {} },
   tournament: { status: "idle" },
@@ -151,6 +158,15 @@ function startSync() {
       openedAt: null,
       history: [],
     };
+    if (!store.holdjak.schedule) {
+      store.holdjak.schedule = {
+        enabled: false,
+        startHour: 18,
+        startMin: 0,
+        endHour: 22,
+        endMin: 0,
+      };
+    }
     store.slot = val.slot || { lastPlayed: {} };
     store.tournament = val.tournament || { status: "idle" };
     store.jackpot = val.jackpot || null;

@@ -45,10 +45,11 @@ function startCountdown() {
       hjCountdownTimer = null;
       hjCountdownRunning = false;
 
-      // 관리자 클라이언트(currentUser === null)만 결과 자동 처리
+      // 카운트다운 종료 시 결과 자동 처리 (트랜잭션으로 중복 정산 방지)
       if (hj.open && !hj.result) {
         const isRandom = hj.mode === "random";
-        if (isRandom) {
+        const autoOn = !!hj.schedule?.enabled;
+        if (isRandom || autoOn) {
           const oddProb = Math.max(0, Math.min(100, parseInt(hj.oddProb ?? 50)));
           const result = Math.random() * 100 < oddProb ? "odd" : "even";
           hjSetResult(result);
@@ -348,6 +349,9 @@ function renderAdminHJSection() {
   const mode = hj.mode || "admin";
   const isRandom = mode === "random";
   const oddProb = Math.max(0, Math.min(100, parseInt(hj.oddProb ?? 50)));
+  const autoOn = !!hj.schedule?.enabled;
+  const inAutoWindow =
+    autoOn && typeof isWithinSchedule === "function" && isWithinSchedule(hj.schedule);
 
   let oddTotal = 0,
     evenTotal = 0,
@@ -385,6 +389,20 @@ function renderAdminHJSection() {
         ${resultLabel}
       </div>
     </div>
+
+    ${autoOn ? `
+    <!-- 자동 운영 상태 배너 -->
+    <div style="margin-bottom:1rem;padding:0.6rem 0.75rem;border-radius:10px;
+      background:${inAutoWindow ? "rgba(6,214,160,0.12)" : "rgba(255,209,102,0.1)"};
+      border:1px solid ${inAutoWindow ? "rgba(6,214,160,0.3)" : "rgba(255,209,102,0.25)"}">
+      <div style="font-size:0.82rem;font-weight:800;color:${inAutoWindow ? "var(--accent3)" : "#ffd166"}">
+        ${inAutoWindow ? "🔄 자동 운영 중 (라운드 자동 진행)" : "⏸ 자동 운영 ON · 운영 시간 외"}
+      </div>
+      <div style="font-size:0.72rem;color:var(--text-muted);margin-top:0.2rem">
+        운영 시간대 안에서 ${(typeof HJ_DURATION !== "undefined" ? HJ_DURATION : 50)}초 베팅 → 자동 결과 공개(홀 ${oddProb}%) → 다음 라운드를 반복합니다.
+        아래 수동 조작은 자동 운영을 끈 경우에만 사용하세요.
+      </div>
+    </div>` : ""}
 
     <!-- 모드 선택 (R4) -->
     <div style="margin-bottom:1rem">
@@ -494,6 +512,11 @@ function renderAdminHJSection() {
           font-size:0.9rem;font-weight:800;cursor:${hasResult ? "pointer" : "not-allowed"}">
         ${hasResult ? `다음 라운드 (${round + 1}) →` : "결과 공개 후 다음 라운드 가능"}
       </button>
+    </div>
+
+    <!-- 자동 운영 (라운드 단위) -->
+    <div style="border-top:1px solid var(--border);padding-top:0.75rem;margin-top:0.75rem">
+      ${typeof renderScheduleEditor === "function" ? renderScheduleEditor("holdjak", hj.schedule, "window") : ""}
     </div>`;
 }
 
