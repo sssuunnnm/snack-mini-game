@@ -25,6 +25,13 @@ let store = {
     pendingResult: null,
     openedAt: null,
     history: [],
+    schedule: {
+      enabled: false,
+      startHour: 18,
+      startMin: 0,
+      endHour: 22,
+      endMin: 0,
+    },
   },
   slot: { lastPlayed: {} },
   tournament: { status: "idle" },
@@ -151,6 +158,15 @@ function startSync() {
       openedAt: null,
       history: [],
     };
+    if (!store.holdjak.schedule) {
+      store.holdjak.schedule = {
+        enabled: false,
+        startHour: 18,
+        startMin: 0,
+        endHour: 22,
+        endMin: 0,
+      };
+    }
     store.slot = val.slot || { lastPlayed: {} };
     store.tournament = val.tournament || { status: "idle" };
     store.jackpot = val.jackpot || null;
@@ -257,7 +273,6 @@ function startSync() {
     if (currentUser) {
       if (id === "page-main") renderMain();
       else if (id === "page-my") renderMy();
-      else if (id === "page-board") renderBoard();
       else if (id === "page-holdjak") renderHoldjak();
       else if (id === "page-slot") renderSlot();
       else if (id === "page-tournament") {
@@ -505,7 +520,7 @@ function watchPresence() {
 
     const active = document.querySelector(".page.active");
     if (!active) return;
-    if (active.id === "page-board") renderBoard();
+    if (active.id === "page-my") renderMy();
     if (active.id === "page-admin") renderAdmin();
   });
 }

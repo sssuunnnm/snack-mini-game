@@ -285,35 +285,69 @@ async function autoDrawLottery(round) {
   }
 }
 
-// ─── 홀짝: 결과 공개 후 자동으로 다음 라운드로 전환 ───
+// ─── 홀짝: 라운드 단위 자동 운영 ───
+//  자동 운영이 켜져 있으면 운영 시간대 안에서 라운드가 스스로
+//  오픈 → (HJ_DURATION 경과) 결과 자동 공개 → 다음 라운드 전환을 반복합니다.
+//  결과는 oddProb 기반 랜덤으로 결정되며, 페이지 미방문 상태여도
+//  스케줄러가 결과를 정산하므로 라운드가 멈추지 않습니다.
+function holdjakRoundMs() {
+  return (typeof HJ_DURATION !== "undefined" ? HJ_DURATION : 50) * 1000;
+}
+
 async function tickHoldjakSchedule() {
   const hj = store.holdjak;
   if (!hj) return;
-  if (!hj.result) return;            // 아직 결과 미공개
-  if (!hj.resolvedAt) return;        // 레거시 데이터(타임스탬프 없음) → 건너뜀
-  if (Date.now() - hj.resolvedAt < HOLDJAK_NEXT_DELAY_MS) return;
+  const s = hj.schedule;
+  const autoOn = !!(s && s.enabled);
 
-  // runTransaction으로 단 한 클라이언트만 라운드 전환
+  // (A) 결과 공개 후 다음 라운드 자동 전환 (수동/자동 모드 공통)
+  if (hj.result) {
+    if (!hj.resolvedAt) return;      // 레거시 데이터(타임스탬프 없음) → 건너뜀
+    if (Date.now() - hj.resolvedAt < HOLDJAK_NEXT_DELAY_MS) return;
+    await advanceHoldjakRound(autoOn);
+    return;
+  }
+
+  if (!autoOn) return;               // 자동 운영 OFF → 관리자 수동 흐름
+
+  // (B) 베팅 진행 중 → 라운드 시간 만료 시 자동 결과 공개.
+  //     운영 시간대가 라운드 도중 끝나더라도 멈추지 않도록 윈도우와 무관하게 정산한다.
+  if (hj.open) {
+    if (!hj.openedAt) return;
+    if (Date.now() - hj.openedAt < holdjakRoundMs()) return;
+    const oddProb = Math.max(0, Math.min(100, parseInt(hj.oddProb ?? 50)));
+    const result =
+      hj.pendingResult || (Math.random() * 100 < oddProb ? "odd" : "even");
+    if (typeof hjSetResult === "function") await hjSetResult(result);
+    return;
+  }
+
+  // (C) 닫혀 있고 결과 없음 → 운영 시간대 안에서만 새 라운드 자동 오픈
+  if (!isWithinSchedule(s)) return;
+  await autoOpenHoldjak();
+}
+
+async function advanceHoldjakRound(autoOn) {
+  const s = store.holdjak?.schedule;
+  const reopen = autoOn && isWithinSchedule(s);
   const tx = await window._runTransaction(dbRef("store/holdjak"), (data) => {
     if (!data) return;
     if (!data.result) return;        // 이미 다른 클라가 전환함
     if (!data.resolvedAt) return;
     if (Date.now() - data.resolvedAt < HOLDJAK_NEXT_DELAY_MS) return;
 
-    const nextRound = (data.round || 1) + 1;
+    // 수동 랜덤 모드는 기존처럼 즉시 재오픈을 유지한다.
     const isRandom = (data.mode || "admin") === "random";
 
-    data.round = nextRound;
+    data.round = (data.round || 1) + 1;
     data.result = null;
     data.resolvedAt = null;
     data.pendingResult = null;
 
-    if (isRandom) {
-      // 랜덤 모드: 즉시 베팅 재오픈 (자동 운영 완결)
+    if (reopen || isRandom) {
       data.open = true;
       data.openedAt = Date.now();
     } else {
-      // 어드민 모드: 관리자가 결과 선택 + 오픈해야 함
       data.open = false;
       data.openedAt = null;
     }
@@ -321,9 +355,28 @@ async function tickHoldjakSchedule() {
   });
   if (tx?.committed) {
     console.log(
-      "[scheduler] holdjak auto-advance to round",
+      "[scheduler] holdjak advance to round",
       tx.snapshot.val()?.round,
     );
+  }
+}
+
+async function autoOpenHoldjak() {
+  const tx = await window._runTransaction(dbRef("store/holdjak"), (data) => {
+    if (!data) return;
+    if (data.open || data.result) return;
+    const s = data.schedule;
+    if (!s || !s.enabled) return;
+    if (!isWithinSchedule(s)) return;
+
+    data.open = true;
+    data.result = null;
+    data.pendingResult = null;
+    data.openedAt = Date.now();
+    return data;
+  });
+  if (tx?.committed) {
+    console.log("[scheduler] holdjak auto-open round", tx.snapshot.val()?.round);
   }
 }
 
@@ -394,6 +447,7 @@ async function saveGameSchedule(gameKey) {
   const handlers = {
     horserace: { path: "store/horserace/schedule", label: "🐎 경마", mode: "interval", logKey: "horserace_schedule" },
     lottery:   { path: "store/lottery/schedule",   label: "🎟️ 복권", mode: "interval", logKey: "lottery_schedule" },
+    holdjak:   { path: "store/holdjak/schedule",   label: "🎲 홀짝", mode: "window", logKey: "holdjak_schedule" },
     betting:   { path: "store/settings/bettingSchedule", label: "🎯 베팅", mode: "window", logKey: "betting_schedule" },
   };
   const cfg = handlers[gameKey];
@@ -424,6 +478,7 @@ async function saveGameSchedule(gameKey) {
     toast(`${cfg.label} 운영 시간 저장`, "success");
     if (gameKey === "horserace" && typeof renderAdminHorseracePanel === "function") renderAdminHorseracePanel();
     if (gameKey === "lottery" && typeof renderAdminLotteryPanel === "function") renderAdminLotteryPanel();
+    if (gameKey === "holdjak" && typeof renderAdminHJSection === "function") renderAdminHJSection();
     if (gameKey === "betting" && typeof renderAdmin === "function") renderAdmin();
     return;
   }

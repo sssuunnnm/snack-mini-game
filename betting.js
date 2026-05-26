@@ -248,7 +248,7 @@ async function placeBet() {
 }
 
 // ============================
-//  MY STATUS (메인 리더보드)
+//  현황판 (리더보드 + 베팅/온라인 현황 통합)
 // ============================
 function renderMy() {
   const u = store.users[currentUser];
@@ -265,7 +265,7 @@ function renderMy() {
     .sort((a, b) => b.balls - a.balls);
   const myRank = sorted.findIndex((x) => x.uid === currentUser) + 1;
 
-  // 베팅 현황
+  // 간식별 베팅 집계
   const totalBallsPerSnack = {};
   let grandTotal = 0;
   Object.values(store.users).forEach((usr) => {
@@ -282,11 +282,11 @@ function renderMy() {
   const fortuneHtml = u.fortuneCard
     ? `<div style="text-align:center;padding:0.3rem 0.8rem;border-radius:20px;font-size:0.78rem;
         background:rgba(255,209,102,0.1);border:1px solid rgba(255,209,102,0.3);display:inline-block">
-        ${u.fortuneCard.emoji} ${u.fortuneCard.name}
+        ${u.fortuneCard.emoji} ${escHtml(u.fortuneCard.name)}
        </div>`
     : "";
 
-  // 리더보드 행
+  // 리더보드 행 (내 행 강조 + 코인)
   const rankHtml = sorted
     .slice(0, 10)
     .map((x, i) => {
@@ -299,14 +299,33 @@ function renderMy() {
         background:${isMe ? "rgba(255,107,53,0.08)" : "transparent"};
         border:${isMe ? "1px solid rgba(255,107,53,0.3)" : "1px solid transparent"}">
         <div style="width:24px;text-align:center;font-size:${i < 3 ? "1.1rem" : "0.85rem"}">${medal}</div>
-        <div style="flex:1;font-weight:${isMe ? "800" : "600"};font-size:0.88rem">${x.nick}</div>
+        <div style="flex:1;font-weight:${isMe ? "800" : "600"};font-size:0.88rem">${escHtml(x.nick)}</div>
         <div style="font-family:'Jua',sans-serif;color:var(--accent3)">🎳 ${x.balls}</div>
         <div style="font-size:0.72rem;color:var(--text-muted);min-width:40px;text-align:right">🪙${x.coins}</div>
       </div>`;
     })
     .join("");
 
-  // 베팅 현황 바
+  // 온라인 현황
+  const online = window._onlinePresence || {};
+  const onlineEntries = Object.entries(online).sort(
+    (a, b) => (b[1].lastActive || 0) - (a[1].lastActive || 0),
+  );
+  const onlineCount = onlineEntries.length;
+  const onlineChips = onlineEntries
+    .map(
+      ([, p]) => `
+      <span style="display:inline-flex;align-items:center;gap:0.3rem;
+        padding:0.2rem 0.6rem;border-radius:20px;font-size:0.75rem;font-weight:700;
+        background:rgba(6,214,160,0.12);border:1px solid rgba(6,214,160,0.3);
+        color:var(--accent3)">
+        <span style="width:6px;height:6px;border-radius:50%;background:#06d6a0;display:inline-block"></span>
+        ${escHtml(p.nick || "?")}
+      </span>`,
+    )
+    .join("");
+
+  // 베팅 현황 바 (간식 개수 + 내 베팅 표시)
   const betBarsHtml =
     store.snacks
       .map((s) => {
@@ -316,7 +335,7 @@ function renderMy() {
         return `
       <div style="margin-bottom:0.6rem">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.25rem">
-          <span>${s.emoji} ${s.name} ${myBet ? `<span class="tag green">${myBet}🎳</span>` : ""}</span>
+          <span>${s.emoji} ${escHtml(s.name)} <span style="font-size:0.72rem;color:var(--text-muted)">(${s.count}개)</span> ${myBet ? `<span class="tag green">${myBet}🎳</span>` : ""}</span>
           <span style="font-size:0.78rem;color:var(--text-muted)">🎳${total} (${pct}%)</span>
         </div>
         <div class="snack-bar-bg" style="height:7px">
@@ -332,7 +351,7 @@ function renderMy() {
     <div class="card">
       <div style="display:flex;align-items:center;gap:0.75rem;margin-bottom:0.75rem">
         <div style="flex:1">
-          <div style="font-family:'Jua',sans-serif;font-size:1.3rem">${currentNick}</div>
+          <div style="font-family:'Jua',sans-serif;font-size:1.3rem">${escHtml(currentNick)}</div>
           ${fortuneHtml}
         </div>
         <div style="text-align:right">
@@ -355,66 +374,12 @@ function renderMy() {
 
     <!-- 베팅 현황 -->
     <div class="card">
-      <div class="card-title">🎯 베팅 현황</div>
+      <div class="card-title">🎯 간식별 베팅 현황</div>
       <div style="font-size:0.72rem;color:var(--text-muted);margin-bottom:0.75rem">총 ${grandTotal}🎳 · ${Object.keys(store.users).length}명 참가</div>
       ${betBarsHtml}
-    </div>`;
-}
+    </div>
 
-// ============================
-//  BOARD (전체 현황판)
-// ============================
-function renderBoard() {
-  const totalBallsPerSnack = {};
-  let grandTotal = 0;
-  Object.values(store.users).forEach((usr) => {
-    Object.entries(usr.bets || {}).forEach(([sid, amt]) => {
-      totalBallsPerSnack[sid] = (totalBallsPerSnack[sid] || 0) + amt;
-      grandTotal += amt;
-    });
-  });
-  const maxBalls = Math.max(
-    1,
-    ...Object.values(totalBallsPerSnack).concat([0]),
-  );
-
-  // 볼 순위 (uid가 DB 키, nick은 u.nick에서 읽음)
-  const sorted = Object.entries(store.users)
-    .map(([uid, u]) => ({ nick: u.nick || uid, balls: u.balls || 0 }))
-    .sort((a, b) => b.balls - a.balls);
-
-  const rankHtml = sorted
-    .slice(0, 10)
-    .map((x, i) => {
-      const medal =
-        i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : `${i + 1}.`;
-      return `
-      <div style="display:flex;align-items:center;gap:0.5rem;padding:0.45rem 0.5rem;
-        border-radius:8px;margin-bottom:0.25rem;background:${i < 3 ? "rgba(255,209,102,0.06)" : "transparent"}">
-        <div style="width:24px;text-align:center;font-size:${i < 3 ? "1.1rem" : "0.82rem"}">${medal}</div>
-        <div style="flex:1;font-size:0.88rem;font-weight:600">${x.nick}</div>
-        <div style="font-family:'Jua',sans-serif;color:var(--accent3)">🎳 ${x.balls}</div>
-      </div>`;
-    })
-    .join("");
-
-  // 온라인 현황
-  const online = window._onlinePresence || {};
-  const onlineEntries = Object.entries(online)
-    .sort((a, b) => (b[1].lastActive || 0) - (a[1].lastActive || 0));
-  const onlineCount = onlineEntries.length;
-  const onlineChips = onlineEntries
-    .map(([, p]) => `
-      <span style="display:inline-flex;align-items:center;gap:0.3rem;
-        padding:0.2rem 0.6rem;border-radius:20px;font-size:0.75rem;font-weight:700;
-        background:rgba(6,214,160,0.12);border:1px solid rgba(6,214,160,0.3);
-        color:var(--accent3)">
-        <span style="width:6px;height:6px;border-radius:50%;background:#06d6a0;display:inline-block"></span>
-        ${p.nick || "?"}
-      </span>`)
-    .join("");
-
-  document.getElementById("board-content").innerHTML = `
+    <!-- 온라인 현황 -->
     <div class="card" style="padding:0.75rem 1rem">
       <div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:${onlineCount ? "0.6rem" : "0"}">
         <span style="font-size:0.82rem;font-weight:800;color:${onlineCount ? "var(--accent3)" : "var(--text-muted)"}">
@@ -422,38 +387,5 @@ function renderBoard() {
         </span>
       </div>
       ${onlineCount ? `<div style="display:flex;flex-wrap:wrap;gap:0.3rem">${onlineChips}</div>` : ""}
-    </div>
-    <div class="card">
-      <div class="card-title">🏆 볼 순위</div>
-      ${rankHtml || '<div style="color:var(--text-muted);font-size:0.82rem;text-align:center;padding:0.5rem">참가자 없음</div>'}
-    </div>
-    <div class="card">
-      <div class="card-title">📊 간식별 베팅 현황</div>
-      ${store.snacks
-        .map((s) => {
-          const total = totalBallsPerSnack[s.id] || 0;
-          const pct =
-            grandTotal > 0 ? Math.round((total / grandTotal) * 100) : 0;
-          return `
-          <div style="margin-bottom:0.9rem">
-            <div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:0.35rem">
-              <span style="font-size:1.2rem">${s.emoji}</span>
-              <span style="font-weight:800">${s.name}</span>
-              <span style="font-size:0.75rem;color:var(--text-muted)">(${s.count}개)</span>
-              <span style="margin-left:auto" class="coin-badge">🎳 ${total}</span>
-            </div>
-            <div class="snack-bar-bg" style="height:8px">
-              <div class="snack-bar-fill" style="width:${Math.round((total / maxBalls) * 100)}%;height:100%"></div>
-            </div>
-            <div style="font-size:0.72rem;color:var(--text-muted);margin-top:0.2rem">전체의 ${pct}%</div>
-          </div>`;
-        })
-        .join("")}
-    </div>
-    <div class="card">
-      <div class="grid2">
-        <div class="stat-box"><div class="stat-val">${Object.keys(store.users).length}</div><div class="stat-label">참가자</div></div>
-        <div class="stat-box"><div class="stat-val">${grandTotal}</div><div class="stat-label">총 베팅 볼</div></div>
-      </div>
     </div>`;
 }

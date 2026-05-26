@@ -1352,10 +1352,10 @@ body.has-notice header {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  margin-bottom: 0.55rem;
+  margin-bottom: 0.7rem;
 }
 .horse-track-label {
-  width: 80px;
+  width: 72px;
   font-size: 0.75rem;
   font-weight: 700;
   flex-shrink: 0;
@@ -1363,23 +1363,134 @@ body.has-notice header {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* 레인: 막대(트레일) + 달리는 말 + 결승선을 겹쳐 배치 */
+.horse-lane {
+  flex: 1;
+  position: relative;
+  display: flex;
+  align-items: center;
+  overflow: visible;
+}
 .horse-track-bar-bg {
   flex: 1;
-  height: 14px;
+  height: 22px;
   background: var(--surface2);
-  border-radius: 7px;
+  border-radius: 8px;
   overflow: hidden;
   position: relative;
 }
+/* 트랙 바닥 점선(달리는 느낌의 레인 마킹) */
+.horse-track-bar-bg::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    90deg,
+    transparent 0 20px,
+    rgba(255, 255, 255, 0.05) 20px 22px
+  );
+  pointer-events: none;
+}
+/* 레이스 중에는 레인 마킹이 흘러가며 속도감을 준다 */
+#horse-track-area.is-racing .horse-track-bar-bg::before {
+  animation: laneScroll 0.4s linear infinite;
+}
+@keyframes laneScroll {
+  to {
+    background-position: -22px 0;
+  }
+}
 .horse-track-bar-fill {
   height: 100%;
-  background: linear-gradient(90deg, var(--accent), var(--accent2));
-  border-radius: 7px;
-  transition: width 0.1s linear;
+  background: linear-gradient(90deg, rgba(255, 107, 53, 0.3), rgba(255, 209, 102, 0.5));
+  border-radius: 8px;
+  transition: width 0.12s linear;
 }
 .horse-track-bar-fill.winner {
-  background: linear-gradient(90deg, var(--accent3), var(--accent2));
-  box-shadow: 0 0 8px rgba(6, 214, 160, 0.4);
+  background: linear-gradient(90deg, rgba(6, 214, 160, 0.45), rgba(255, 209, 102, 0.65));
+  box-shadow: 0 0 10px rgba(6, 214, 160, 0.45);
+}
+/* 결승선(흑백 체크) */
+.horse-finish-line {
+  position: absolute;
+  right: 0;
+  top: -2px;
+  bottom: -2px;
+  width: 6px;
+  border-radius: 0 3px 3px 0;
+  background: repeating-linear-gradient(
+    45deg,
+    #fff 0 4px,
+    #1a1a1a 4px 8px
+  );
+  opacity: 0.55;
+  pointer-events: none;
+  z-index: 1;
+}
+/* 달리는 말 */
+.horse-runner {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  font-size: 1.25rem;
+  line-height: 1;
+  transform: translate(-50%, -50%);
+  transition: left 0.12s linear;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.45));
+  z-index: 2;
+  pointer-events: none;
+}
+.horse-runner.galloping {
+  animation: horseGallop 0.34s ease-in-out infinite;
+}
+/* 질주 먼지 */
+.horse-runner.galloping::after {
+  content: "💨";
+  position: absolute;
+  right: 78%;
+  top: 35%;
+  font-size: 0.62rem;
+  animation: horseDust 0.45s ease-out infinite;
+}
+.horse-runner.winner-celebrate {
+  animation: horseWin 0.5s ease-in-out infinite;
+  filter: drop-shadow(0 0 6px rgba(255, 209, 102, 0.8));
+}
+@keyframes horseGallop {
+  0% {
+    transform: translate(-50%, -50%) rotate(-5deg);
+  }
+  25% {
+    transform: translate(-50%, -78%) rotate(2deg);
+  }
+  50% {
+    transform: translate(-50%, -50%) rotate(5deg);
+  }
+  75% {
+    transform: translate(-50%, -72%) rotate(-2deg);
+  }
+  100% {
+    transform: translate(-50%, -50%) rotate(-5deg);
+  }
+}
+@keyframes horseDust {
+  0% {
+    opacity: 0.6;
+    transform: translateX(0) scale(0.7);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-8px) scale(1.4);
+  }
+}
+@keyframes horseWin {
+  0%,
+  100% {
+    transform: translate(-50%, -50%) scale(1) rotate(0deg);
+  }
+  50% {
+    transform: translate(-50%, -90%) scale(1.25) rotate(8deg);
+  }
 }
 .horse-edit-row {
   display: flex;

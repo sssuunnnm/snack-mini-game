@@ -89,12 +89,14 @@ function _hash01(seed) {
 function getHorseProgress(round, horseId, isWinner, elapsed) {
   const t = Math.min(1, elapsed / HORSERACE_RACE_MS);
   const target = isWinner ? 100 : 55 + _hash01(`${round}:${horseId}`) * 38; // 55~93
-  // 기본 단조 증가 (도착선까지 직선)
-  const base = target * t;
-  // 디케이 사인 지터: 시작·중반에 진동(추월·접전), 끝에서는 0 → 결승선은 정확히 target
+  // 베이스: 가속/감속이 섞인 전진감 (살짝 출렁이며 달림, 끝에서는 정확히 target)
+  const surgePhase = _hash01(`${round}:${horseId}:s`) * Math.PI * 2;
+  const surge = 1 + 0.14 * Math.sin(t * Math.PI * 3 + surgePhase) * (1 - t);
+  const base = target * Math.min(1, t * surge);
+  // 접전/추월 지터: 중반에 크게 출렁이고(±) 결승선에서는 0 → 최종 순위는 정확
   const phase = _hash01(`${round}:${horseId}:p`) * Math.PI * 2;
-  const freq = 2.5 + _hash01(`${round}:${horseId}:f`) * 1.5; // 2.5~4 사이클
-  const amplitude = 4 * (1 - t); // ±4% → 0
+  const freq = 2.5 + _hash01(`${round}:${horseId}:f`) * 2; // 2.5~4.5 사이클
+  const amplitude = 7 * Math.sin(Math.PI * t) * (1 - t * 0.5); // 0 → 중반 피크 → 0
   const jitter = amplitude * Math.sin(t * Math.PI * 2 * freq + phase);
   return Math.max(0, Math.min(100, base + jitter));
 }
@@ -194,23 +196,31 @@ function renderHorserace() {
     ? `
     <div class="card">
       <div class="card-title">🏁 레이스 트랙</div>
-      <div id="horse-track-area">
+      <div id="horse-track-area" class="${status === "racing" ? "is-racing" : ""}">
         ${horses
           .map((horse) => {
             const isWinner = h.winner === horse.id;
+            const isDone = status === "done";
+            const isRacing = status === "racing";
             const pct =
-              status === "done"
+              isDone
                 ? isWinner
                   ? 100
                   : getHorseProgress(round, horse.id, false, HORSERACE_RACE_MS)
                 : getHorseProgress(round, horse.id, isWinner, elapsed);
             return `
             <div class="horse-track-row">
-              <div class="horse-track-label">${horse.emoji || "🐎"} ${escHtml(horse.name)}</div>
-              <div class="horse-track-bar-bg">
-                <div class="horse-track-bar-fill ${isWinner && status === "done" ? "winner" : ""}"
-                  data-horse="${horse.id}"
-                  style="width:${pct}%"></div>
+              <div class="horse-track-label">${escHtml(horse.name)}</div>
+              <div class="horse-lane">
+                <div class="horse-track-bar-bg">
+                  <div class="horse-track-bar-fill ${isWinner && isDone ? "winner" : ""}"
+                    data-horse="${horse.id}"
+                    style="width:${pct}%"></div>
+                </div>
+                <div class="horse-finish-line"></div>
+                <div class="horse-runner ${isRacing ? "galloping" : ""} ${isWinner && isDone ? "winner-celebrate" : ""}"
+                  data-horse-runner="${horse.id}"
+                  style="left:${pct}%">${horse.emoji || "🐎"}</div>
               </div>
             </div>`;
           })
@@ -415,7 +425,12 @@ function handleHorseRacing(h) {
     document.querySelectorAll(".horse-track-bar-fill").forEach((el) => {
       const horseId = el.dataset.horse;
       const isWinner = h.winner === horseId;
-      el.style.width = getHorseProgress(h.round, horseId, isWinner, elapsed) + "%";
+      const pct = getHorseProgress(h.round, horseId, isWinner, elapsed);
+      el.style.width = pct + "%";
+      const runner = document.querySelector(
+        `.horse-runner[data-horse-runner="${horseId}"]`,
+      );
+      if (runner) runner.style.left = pct + "%";
     });
     if (Date.now() >= tickEnd) clearInterval(tick);
   }, 100);
