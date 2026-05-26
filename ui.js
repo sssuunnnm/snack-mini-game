@@ -74,10 +74,6 @@ function showTab(tab) {
     showPage("my");
     renderMy();
 
-  } else if (tab === "board") {
-    showPage("board");
-    renderBoard();
-
   } else if (tab === "exchange") {
     showPage("exchange");
     renderExchange();
