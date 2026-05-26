@@ -76,6 +76,15 @@ let store = {
   stockMarket: { assets: [], lastUpdated: null, volatility: 0.15 },
   settings: {
     inviteCode: "",
+    // 전역 운영 시간대 — 모든 자동 운영 게임(경마/복권/홀짝/베팅)이 공유한다.
+    // 라운드 주기(intervalMin)·라운드 길이는 게임별 설정에 그대로 남는다.
+    operatingHours: {
+      enabled: false,
+      startHour: 18,
+      startMin: 0,
+      endHour: 22,
+      endMin: 0,
+    },
     bettingSchedule: {
       enabled: false,
       startHour: 9,
@@ -93,11 +102,12 @@ function isGameOn(key) {
   return !!t[key];
 }
 
-// 베팅 오픈 상태 — 자동 스케줄이 켜져 있으면 시간대 안일 때만 오픈
+// 베팅 오픈 상태 — 전역 운영시간이 켜져 있고 베팅 참여 토글이 ON이면
+// 운영 시간대 안일 때만 오픈. 그 외에는 관리자 수동 토글(bettingOpen)을 따른다.
 function isBettingOpen() {
-  const s = store.settings?.bettingSchedule;
-  if (s?.enabled && typeof isWithinSchedule === "function") {
-    return isWithinSchedule(s);
+  const bet = store.settings?.bettingSchedule;
+  if (bet?.enabled && typeof isOperatingNow === "function" && isOperatingEnabled()) {
+    return isOperatingNow();
   }
   return !!store.bettingOpen;
 }
@@ -225,6 +235,15 @@ function startSync() {
       volatility: 0.15,
     };
     store.settings = val.settings || { inviteCode: "" };
+    if (!store.settings.operatingHours) {
+      store.settings.operatingHours = {
+        enabled: false,
+        startHour: 18,
+        startMin: 0,
+        endHour: 22,
+        endMin: 0,
+      };
+    }
     if (!store.settings.bettingSchedule) {
       store.settings.bettingSchedule = {
         enabled: false,
@@ -439,6 +458,17 @@ function useFallback() {
       settings: { inviteCode: "" },
     };
     localStorage.setItem("snackbet_store", JSON.stringify(store));
+  }
+  // 로컬 모드에서도 전역 운영시간 기본값 보정 (관리자 편집/배너용)
+  if (!store.settings) store.settings = { inviteCode: "" };
+  if (!store.settings.operatingHours) {
+    store.settings.operatingHours = {
+      enabled: false,
+      startHour: 18,
+      startMin: 0,
+      endHour: 22,
+      endMin: 0,
+    };
   }
   // Firebase 없는 환경에서는 localStorage에서 UID 복원 (또는 신규 생성)
   let uid = localStorage.getItem("snackbet_uid");

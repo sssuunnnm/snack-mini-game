@@ -351,7 +351,7 @@ function renderAdminHJSection() {
   const oddProb = Math.max(0, Math.min(100, parseInt(hj.oddProb ?? 50)));
   const autoOn = !!hj.schedule?.enabled;
   const inAutoWindow =
-    autoOn && typeof isWithinSchedule === "function" && isWithinSchedule(hj.schedule);
+    autoOn && typeof isOperatingNow === "function" && isOperatingNow();
 
   let oddTotal = 0,
     evenTotal = 0,

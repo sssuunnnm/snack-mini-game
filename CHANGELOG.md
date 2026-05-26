@@ -218,3 +218,12 @@ v2 명세 외, 실사용 피드백 기반으로 추가된 개선/수정 사항�
   - 경마: 트랙 애니메이션에 감쇠 사인 지터 추가 (역전 연출)
   - 경마: 기본 이모지 🦓 → 🐎 교체
   - 주식: 30초 자동 틱은 어드민 로그에 기록하지 않음 (4시간당 480건 폭주 방지)
+
+### 🕒 전역 운영 시간 통합
+- 게임마다 따로 들고 있던 운영 시간대를 `settings.operatingHours = {enabled, startHour, startMin, endHour, endMin}` 단일 전역 윈도우로 통합. 경마·복권·홀짝·베팅이 모두 이 시간대를 공유한다.
+  - 게임별 `schedule`은 **참여 토글(`enabled`) + 라운드 주기(`intervalMin`)** 만 남기고 시간 필드는 제거 (홀짝/베팅은 `enabled`만).
+  - 자동 운영 조건 = 전역 `operatingHours.enabled`(마스터) **and** 게임별 `schedule.enabled`(참여). 스케줄러 tick·트랜잭션 가드 모두 `isOperatingNow()` 기준으로 통일.
+  - 관리자 페이지에 `🕒 전역 운영 시간` 카드 신설(`renderOperatingHoursEditor`/`saveOperatingHours`), 게임별 에디터는 시작/마감 입력 제거 → 참여 토글 + 주기만 노출.
+  - 현황판 리더보드 상단에 운영 상태 배너 추가 — 운영 중: "종료까지", 대기: "다음 운영까지" `HH:MM:SS` 1초 카운트다운 (자정 넘김·24시간 운영 처리).
+  - 어드민 로그 액션 `operating_hours` 추가.
+  - 파일: `store.js`(데이터 모델·`isBettingOpen`), `autoschedule.js`(헬퍼·tick·에디터), `admin.js`·`admin_v2.js`·`betting.js`·`holdjak.js`·`index.html`.

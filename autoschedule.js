@@ -40,9 +40,62 @@ function formatScheduleWindow(s) {
   return `${pad(s.startHour)}:${pad(s.startMin)} ~ ${pad(s.endHour)}:${pad(s.endMin)}`;
 }
 
+// ─── 전역 운영시간 ───
+//  모든 자동 운영 게임이 공유하는 단일 운영 시간대. 게임별 schedule.enabled는
+//  "이 게임이 운영시간 안에서 자동으로 돌지" 여부만 결정하고, 시간 윈도우 자체는
+//  여기서 한 번에 관리한다.
+function getOperatingHours() {
+  return store.settings?.operatingHours || null;
+}
+
+// 전역 자동 운영 마스터 스위치가 켜져 있는지
+function isOperatingEnabled() {
+  return !!getOperatingHours()?.enabled;
+}
+
+// 지금이 전역 운영 시간대 안인지 (마스터 OFF면 항상 false)
+function isOperatingNow(now) {
+  const o = getOperatingHours();
+  if (!o || !o.enabled) return false;
+  return isWithinSchedule(o, now);
+}
+
+// 다음 hour:min(정각 0초) 시각의 ms. now보다 같거나 이전이면 다음 날로.
+function nextTimeAtMs(now, hour, min) {
+  const d = new Date(now);
+  d.setHours(hour | 0, min | 0, 0, 0);
+  if (d.getTime() <= now) d.setDate(d.getDate() + 1);
+  return d.getTime();
+}
+
+// 리더보드용 운영 상태 요약.
+//  { enabled, open, full, ms } — full=24시간 운영이면 ms 없음.
+//  open=true면 ms는 "운영 종료까지", open=false면 "다음 운영까지".
+function getOperatingStatus(now = Date.now()) {
+  const o = getOperatingHours();
+  if (!o || !o.enabled) return { enabled: false };
+  const startMin = ((o.startHour | 0) * 60 + (o.startMin | 0)) % 1440;
+  const endMin = ((o.endHour | 0) * 60 + (o.endMin | 0)) % 1440;
+  if (startMin === endMin) return { enabled: true, open: true, full: true };
+  const open = isWithinSchedule(o, new Date(now));
+  const target = open
+    ? nextTimeAtMs(now, o.endHour, o.endMin)
+    : nextTimeAtMs(now, o.startHour, o.startMin);
+  return { enabled: true, open, full: false, ms: Math.max(0, target - now) };
+}
+
+// ms → "HH:MM:SS" (항상 24시간 미만이라 가정)
+function formatHMS(ms) {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${pad(Math.floor(total / 3600))}:${pad(Math.floor((total % 3600) / 60))}:${pad(total % 60)}`;
+}
+
 // 현재 시각이 속한 베팅 운영 윈도우의 "시작 시각(ms)"을 반환. 윈도우 밖이거나 자동운영 OFF면 null.
+//  베팅은 전역 운영시간을 윈도우로 사용하되, 베팅 참여 토글이 켜져 있을 때만 동작한다.
 function getCurrentBettingWindowStart(now = new Date()) {
-  const s = store.settings?.bettingSchedule;
+  if (!store.settings?.bettingSchedule?.enabled) return null;
+  const s = getOperatingHours();
   if (!s?.enabled) return null;
   if (!isWithinSchedule(s, now)) return null;
   const cur = now.getHours() * 60 + now.getMinutes();
@@ -78,9 +131,9 @@ async function autoSchedulerTick() {
   try { await tickHoldjakSchedule(); }
   catch (e) { console.warn("[scheduler] holdjak:", e?.message); }
 
-  // 베팅 스케줄은 별도 DB 쓰기 없이 클라이언트에서 도출되므로
+  // 베팅 오픈 상태와 운영시간 배너는 별도 DB 쓰기 없이 클라이언트에서 도출되므로
   // 메인 페이지가 활성이면 윈도우 경계가 지나는 순간 배너/베팅 패널 갱신
-  if (store.settings?.bettingSchedule?.enabled) {
+  if (isOperatingEnabled()) {
     const active = document.querySelector(".page.active");
     if (active?.id === "page-main" && typeof renderMain === "function") {
       renderMain();
@@ -107,7 +160,8 @@ async function tickHorseraceSchedule() {
   }
 
   const s = h.schedule;
-  if (!isWithinSchedule(s)) return;
+  if (!s?.enabled) return;
+  if (!isOperatingNow()) return;
 
   const intervalMs = (s.intervalMin | 0) * 60000;
   if (intervalMs <= 0) return;
@@ -131,9 +185,8 @@ async function autoOpenHorserace() {
   const tx = await window._runTransaction(dbRef("store/horserace"), (data) => {
     if (!data) return;
     if (data.status === "open" || data.status === "racing") return;
-    const s = data.schedule;
-    if (!s || !s.enabled) return;
-    if (!isWithinSchedule(s)) return;
+    if (!data.schedule?.enabled) return;
+    if (!isOperatingNow()) return;
     if (Date.now() - (data.resolvedAt || 0) < AUTO_SCHED_GRACE_MS) return;
 
     const prevHorses = Array.isArray(data.horses)
@@ -210,7 +263,8 @@ async function tickLotterySchedule() {
   }
 
   const s = l.schedule;
-  if (!isWithinSchedule(s)) return;
+  if (!s?.enabled) return;
+  if (!isOperatingNow()) return;
 
   const intervalMs = (s.intervalMin | 0) * 60000;
   if (intervalMs <= 0) return;
@@ -233,9 +287,8 @@ async function autoOpenLottery() {
   const tx = await window._runTransaction(dbRef("store/lottery"), (data) => {
     if (!data) return;
     if (data.status === "open" || data.status === "drawn") return;
-    const s = data.schedule;
-    if (!s || !s.enabled) return;
-    if (!isWithinSchedule(s)) return;
+    if (!data.schedule?.enabled) return;
+    if (!isOperatingNow()) return;
     if (Date.now() - (data.resolvedAt || 0) < AUTO_SCHED_GRACE_MS) return;
 
     data.round = (data.round || 0) + 1;
@@ -323,13 +376,12 @@ async function tickHoldjakSchedule() {
   }
 
   // (C) 닫혀 있고 결과 없음 → 운영 시간대 안에서만 새 라운드 자동 오픈
-  if (!isWithinSchedule(s)) return;
+  if (!isOperatingNow()) return;
   await autoOpenHoldjak();
 }
 
 async function advanceHoldjakRound(autoOn) {
-  const s = store.holdjak?.schedule;
-  const reopen = autoOn && isWithinSchedule(s);
+  const reopen = autoOn && isOperatingNow();
   const tx = await window._runTransaction(dbRef("store/holdjak"), (data) => {
     if (!data) return;
     if (!data.result) return;        // 이미 다른 클라가 전환함
@@ -365,9 +417,8 @@ async function autoOpenHoldjak() {
   const tx = await window._runTransaction(dbRef("store/holdjak"), (data) => {
     if (!data) return;
     if (data.open || data.result) return;
-    const s = data.schedule;
-    if (!s || !s.enabled) return;
-    if (!isWithinSchedule(s)) return;
+    if (!data.schedule?.enabled) return;
+    if (!isOperatingNow()) return;
 
     data.open = true;
     data.result = null;
@@ -385,35 +436,73 @@ async function autoOpenHoldjak() {
 //   mode "window"   — 시간대만 (베팅 오픈/마감)
 function renderScheduleEditor(gameKey, currentSchedule, mode = "interval") {
   const s = { ...SCHED_DEFAULT, ...(currentSchedule || {}) };
-  const pad = (n) => String(n | 0).padStart(2, "0");
-  const inWindow = isWithinSchedule(s);
-  const statusDot = !s.enabled
-    ? `<span style="color:var(--text-muted)">○ 자동 운영 OFF</span>`
-    : inWindow
-      ? `<span style="color:var(--accent3);font-weight:800">● 운영 시간 (자동 진행 중)</span>`
-      : `<span style="color:var(--text-muted)">● 자동 ON · 운영 시간 외</span>`;
+  const o = getOperatingHours();
+  const opOn = !!o?.enabled;
+  const inWindow = isOperatingNow();
+  // 게임별 상태: 운영 마스터 OFF면 안내, 참여 OFF면 OFF, 그 외 운영시간 내/외
+  const statusDot = !opOn
+    ? `<span style="color:var(--text-muted)">○ 전역 운영시간 OFF — 아래 설정에서 켜세요</span>`
+    : !s.enabled
+      ? `<span style="color:var(--text-muted)">○ 자동 운영 미참여</span>`
+      : inWindow
+        ? `<span style="color:var(--accent3);font-weight:800">● 운영 시간 (자동 진행 중)</span>`
+        : `<span style="color:var(--text-muted)">● 참여 ON · 운영 시간 외</span>`;
 
   const intervalRow = mode === "interval"
     ? `
+      <div class="auto-sched-grid" style="margin-top:0.5rem">
         <label class="auto-sched-lbl">주기</label>
         <div class="auto-sched-time">
           <input type="number" id="sched-${gameKey}-interval" min="1" max="1440" value="${s.intervalMin | 0}">
           <span style="font-size:0.78rem;color:var(--text-muted)">분</span>
-        </div>`
+        </div>
+      </div>`
     : "";
 
   const helpText = mode === "interval"
-    ? `운영 시간대 안에서 주기마다 라운드가 자동 오픈·마감됩니다.<br>
-       마감(끝 < 시작)이면 자정을 넘기는 구간으로 처리됩니다.`
-    : `설정한 시간대 안에서만 베팅이 오픈됩니다.<br>
-       마감(끝 < 시작)이면 자정을 넘기는 구간으로 처리됩니다.`;
+    ? `전역 운영 시간대 안에서 주기마다 라운드가 자동 오픈·마감됩니다.<br>
+       운영 시간은 <b>관리자 → 전역 운영 시간</b>에서 한 번에 관리합니다.`
+    : `전역 운영 시간대 안에서만 베팅이 오픈됩니다.<br>
+       운영 시간은 <b>관리자 → 전역 운영 시간</b>에서 한 번에 관리합니다.`;
 
   return `
     <div class="auto-sched-card">
       <div class="auto-sched-row">
-        <div style="font-weight:800;font-size:0.85rem">⏱️ 자동 운영</div>
+        <div style="font-weight:800;font-size:0.85rem">⏱️ 자동 운영 참여</div>
         <label class="toggle">
           <input type="checkbox" id="sched-${gameKey}-enabled" ${s.enabled ? "checked" : ""}>
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+      <div style="font-size:0.72rem;margin:0.2rem 0 0.4rem">${statusDot}</div>
+      ${intervalRow}
+      <button class="btn btn-primary btn-sm" style="margin-top:0.5rem;width:100%"
+        onclick="saveGameSchedule('${gameKey}')">💾 저장</button>
+      <div style="font-size:0.68rem;color:var(--text-muted);margin-top:0.4rem;line-height:1.5">
+        ${helpText}
+      </div>
+    </div>`;
+}
+
+// ─── 전역 운영 시간 편집 카드 (관리자) ───
+function renderOperatingHoursEditor() {
+  const o = { ...SCHED_DEFAULT, ...(getOperatingHours() || {}) };
+  const pad = (n) => String(n | 0).padStart(2, "0");
+  const st = getOperatingStatus();
+  const statusDot = !o.enabled
+    ? `<span style="color:var(--text-muted)">○ 전역 자동 운영 OFF</span>`
+    : st.full
+      ? `<span style="color:var(--accent3);font-weight:800">● 24시간 운영</span>`
+      : st.open
+        ? `<span style="color:var(--accent3);font-weight:800">● 운영 중 · 종료까지 ${formatHMS(st.ms)}</span>`
+        : `<span style="color:var(--text-muted)">● 운영 대기 · 다음 운영까지 ${formatHMS(st.ms)}</span>`;
+
+  return `
+    <div class="auto-sched-card">
+      <div class="auto-sched-row">
+        <div style="font-weight:800;font-size:0.85rem">🕒 전역 자동 운영</div>
+        <label class="toggle">
+          <input type="checkbox" id="op-enabled" ${o.enabled ? "checked" : ""}>
           <span class="toggle-slider"></span>
         </label>
       </div>
@@ -422,25 +511,59 @@ function renderScheduleEditor(gameKey, currentSchedule, mode = "interval") {
       <div class="auto-sched-grid">
         <label class="auto-sched-lbl">시작</label>
         <div class="auto-sched-time">
-          <input type="number" id="sched-${gameKey}-startH" min="0" max="23" value="${pad(s.startHour)}">
+          <input type="number" id="op-startH" min="0" max="23" value="${pad(o.startHour)}">
           <span>:</span>
-          <input type="number" id="sched-${gameKey}-startM" min="0" max="59" value="${pad(s.startMin)}">
+          <input type="number" id="op-startM" min="0" max="59" value="${pad(o.startMin)}">
         </div>
         <label class="auto-sched-lbl">마감</label>
         <div class="auto-sched-time">
-          <input type="number" id="sched-${gameKey}-endH" min="0" max="23" value="${pad(s.endHour)}">
+          <input type="number" id="op-endH" min="0" max="23" value="${pad(o.endHour)}">
           <span>:</span>
-          <input type="number" id="sched-${gameKey}-endM" min="0" max="59" value="${pad(s.endMin)}">
+          <input type="number" id="op-endM" min="0" max="59" value="${pad(o.endMin)}">
         </div>
-        ${intervalRow}
       </div>
 
       <button class="btn btn-primary btn-sm" style="margin-top:0.5rem;width:100%"
-        onclick="saveGameSchedule('${gameKey}')">💾 운영 시간 저장</button>
+        onclick="saveOperatingHours()">💾 전역 운영 시간 저장</button>
       <div style="font-size:0.68rem;color:var(--text-muted);margin-top:0.4rem;line-height:1.5">
-        ${helpText}
+        모든 자동 운영 게임(경마·복권·홀짝·베팅)이 이 시간대를 공유합니다.<br>
+        각 게임의 참여 여부·주기는 게임별 설정에서 조정합니다.<br>
+        마감(끝 &lt; 시작)이면 자정을 넘기는 구간으로 처리됩니다.
       </div>
     </div>`;
+}
+
+async function saveOperatingHours() {
+  const enabled = !!document.getElementById("op-enabled")?.checked;
+  const startHour = clampInt(document.getElementById("op-startH")?.value, 0, 23, 18);
+  const startMin = clampInt(document.getElementById("op-startM")?.value, 0, 59, 0);
+  const endHour = clampInt(document.getElementById("op-endH")?.value, 0, 23, 22);
+  const endMin = clampInt(document.getElementById("op-endM")?.value, 0, 59, 0);
+  const operatingHours = { enabled, startHour, startMin, endHour, endMin };
+
+  if (window._saveOverride) {
+    if (!store.settings) store.settings = {};
+    store.settings.operatingHours = operatingHours;
+    localStorage.setItem("snackbet_store", JSON.stringify(store));
+    toast("전역 운영 시간 저장", "success");
+    if (typeof renderAdmin === "function") renderAdmin();
+    return;
+  }
+
+  try {
+    await window._update(dbRef("store/settings/operatingHours"), operatingHours);
+    toast(`전역 운영 시간 저장 · ${enabled ? "ON" : "OFF"}`, "success");
+    if (typeof logAdminAction === "function") {
+      await logAdminAction(
+        "operating_hours",
+        enabled
+          ? `전역 자동 운영 ON · ${formatScheduleWindow(operatingHours)}`
+          : "전역 자동 운영 OFF",
+      );
+    }
+  } catch (e) {
+    toast("저장 실패: " + (e?.message || ""), "error");
+  }
 }
 
 async function saveGameSchedule(gameKey) {
@@ -453,15 +576,12 @@ async function saveGameSchedule(gameKey) {
   const cfg = handlers[gameKey];
   if (!cfg) return;
 
+  // 운영 시간 윈도우는 전역 설정에서 관리하므로, 여기서는 게임별
+  // 참여 토글(enabled)과 라운드 주기(intervalMin)만 저장한다.
   const enabled = !!document.getElementById(`sched-${gameKey}-enabled`)?.checked;
-  const startHour = clampInt(document.getElementById(`sched-${gameKey}-startH`)?.value, 0, 23, 9);
-  const startMin = clampInt(document.getElementById(`sched-${gameKey}-startM`)?.value, 0, 59, 0);
-  const endHour = clampInt(document.getElementById(`sched-${gameKey}-endH`)?.value, 0, 23, 21);
-  const endMin = clampInt(document.getElementById(`sched-${gameKey}-endM`)?.value, 0, 59, 0);
-
-  const schedule = { enabled, startHour, startMin, endHour, endMin };
+  const patch = { enabled };
   if (cfg.mode === "interval") {
-    schedule.intervalMin = clampInt(
+    patch.intervalMin = clampInt(
       document.getElementById(`sched-${gameKey}-interval`)?.value, 1, 1440, 30,
     );
   }
@@ -469,13 +589,13 @@ async function saveGameSchedule(gameKey) {
   if (window._saveOverride) {
     if (gameKey === "betting") {
       if (!store.settings) store.settings = {};
-      store.settings.bettingSchedule = schedule;
+      store.settings.bettingSchedule = { ...store.settings.bettingSchedule, ...patch };
     } else {
       if (!store[gameKey]) store[gameKey] = {};
-      store[gameKey].schedule = schedule;
+      store[gameKey].schedule = { ...store[gameKey].schedule, ...patch };
     }
     localStorage.setItem("snackbet_store", JSON.stringify(store));
-    toast(`${cfg.label} 운영 시간 저장`, "success");
+    toast(`${cfg.label} 저장`, "success");
     if (gameKey === "horserace" && typeof renderAdminHorseracePanel === "function") renderAdminHorseracePanel();
     if (gameKey === "lottery" && typeof renderAdminLotteryPanel === "function") renderAdminLotteryPanel();
     if (gameKey === "holdjak" && typeof renderAdminHJSection === "function") renderAdminHJSection();
@@ -484,12 +604,12 @@ async function saveGameSchedule(gameKey) {
   }
 
   try {
-    await window._update(dbRef(cfg.path), schedule);
-    toast(`${cfg.label} 운영 시간 저장 · ${enabled ? "ON" : "OFF"}`, "success");
+    await window._update(dbRef(cfg.path), patch);
+    toast(`${cfg.label} 저장 · 참여 ${enabled ? "ON" : "OFF"}`, "success");
     if (typeof logAdminAction === "function") {
       const detail = enabled
-        ? `${cfg.label} 자동 ON · ${formatScheduleWindow(schedule)}${cfg.mode === "interval" ? ` · ${schedule.intervalMin}분 주기` : ""}`
-        : `${cfg.label} 자동 OFF`;
+        ? `${cfg.label} 자동 참여 ON${cfg.mode === "interval" ? ` · ${patch.intervalMin}분 주기` : ""}`
+        : `${cfg.label} 자동 참여 OFF`;
       await logAdminAction(cfg.logKey, detail);
     }
   } catch (e) {
