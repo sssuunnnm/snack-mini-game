@@ -189,6 +189,7 @@
         <button class="nav-btn" onclick="showTab('rescue')"><span class="nav-icon">🆘</span>구조</button>
         <button class="nav-btn" onclick="showTab('holdjak')"><span class="nav-icon">🎲</span>홀짝</button>
         <button class="nav-btn" onclick="showTab('slot')"><span class="nav-icon">🎰</span>슬롯</button>
+        <button class="nav-btn" onclick="showTab('hilo')"><span class="nav-icon">🃏</span>하이로우</button>
         <button class="nav-btn" onclick="showTab('tournament')"><span class="nav-icon">🏆</span>토너먼트</button>
         <button class="nav-btn" onclick="showTab('exchange')"><span class="nav-icon">💱</span>환전소</button>
         <button class="nav-btn" onclick="showTab('roulette')"><span class="nav-icon">🎡</span>룰렛</button>
@@ -212,6 +213,7 @@
         <button class="nav-btn" onclick="showTab('rescue')"><span class="nav-icon">🆘</span>구조</button>
         <button class="nav-btn" onclick="showTab('holdjak')"><span class="nav-icon">🎲</span>홀짝</button>
         <button class="nav-btn" onclick="showTab('slot')"><span class="nav-icon">🎰</span>슬롯</button>
+        <button class="nav-btn" onclick="showTab('hilo')"><span class="nav-icon">🃏</span>하이로우</button>
         <button class="nav-btn" onclick="showTab('tournament')"><span class="nav-icon">🏆</span>토너먼트</button>
         <button class="nav-btn" onclick="showTab('exchange')"><span class="nav-icon">💱</span>환전소</button>
         <button class="nav-btn" onclick="showTab('roulette')"><span class="nav-icon">🎡</span>룰렛</button>
@@ -567,6 +569,7 @@
         <button class="nav-btn" onclick="showTab('rescue')"><span class="nav-icon">🆘</span>구조</button>
         <button class="nav-btn active" onclick="showTab('holdjak')"><span class="nav-icon">🎲</span>홀짝</button>
         <button class="nav-btn" onclick="showTab('slot')"><span class="nav-icon">🎰</span>슬롯</button>
+        <button class="nav-btn" onclick="showTab('hilo')"><span class="nav-icon">🃏</span>하이로우</button>
         <button class="nav-btn" onclick="showTab('tournament')"><span class="nav-icon">🏆</span>토너먼트</button>
         <button class="nav-btn" onclick="showTab('exchange')"><span class="nav-icon">💱</span>환전소</button>
         <button class="nav-btn" onclick="showTab('roulette')"><span class="nav-icon">🎡</span>룰렛</button>
@@ -649,6 +652,64 @@
         <button class="nav-btn" onclick="showTab('rescue')"><span class="nav-icon">🆘</span>구조</button>
         <button class="nav-btn" onclick="showTab('holdjak')"><span class="nav-icon">🎲</span>홀짝</button>
         <button class="nav-btn active" onclick="showTab('slot')"><span class="nav-icon">🎰</span>슬롯</button>
+        <button class="nav-btn" onclick="showTab('hilo')"><span class="nav-icon">🃏</span>하이로우</button>
+        <button class="nav-btn" onclick="showTab('tournament')"><span class="nav-icon">🏆</span>토너먼트</button>
+        <button class="nav-btn" onclick="showTab('exchange')"><span class="nav-icon">💱</span>환전소</button>
+        <button class="nav-btn" onclick="showTab('roulette')"><span class="nav-icon">🎡</span>룰렛</button>
+        <button class="nav-btn" onclick="showTab('horserace')"><span class="nav-icon">🐎</span>경마</button>
+        <button class="nav-btn" onclick="showTab('lottery')"><span class="nav-icon">🎟️</span>복권</button>
+        <button class="nav-btn" onclick="showTab('stock')"><span class="nav-icon">📈</span>주식</button>
+        <button class="nav-btn" onclick="showTab('raffle')"><span class="nav-icon">🎁</span>추첨</button>
+        <button class="nav-btn" onclick="showTab('my')"><span class="nav-icon">📊</span>현황판</button>
+        <button class="nav-btn" onclick="showTab('achievements')"><span class="nav-icon">🏅</span>업적</button>
+      </nav>
+    </div>
+
+    <!-- HI-LO -->
+    <div class="page" id="page-hilo">
+      <header>
+        <div class="logo">🃏 하이로우</div>
+        <div class="subtitle">다음 카드가 높을까 낮을까? 멈출 타이밍이 관건!</div>
+      </header>
+      <div class="container pb-nav">
+        <div class="card" style="text-align: center">
+          <div style="font-size: 0.8rem; color: var(--text-muted)">내 잔여 코인</div>
+          <div
+            style="font-family: 'Jua', sans-serif; font-size: 2rem; color: var(--coin); margin-bottom: 1rem"
+            id="hilo-coin"
+          >
+            🪙 0
+          </div>
+          <div id="hilo-card" style="margin-bottom: 0.8rem"></div>
+          <div
+            id="hilo-mult"
+            style="font-family: 'Jua', sans-serif; font-size: 1.4rem; color: var(--coin); margin-bottom: 0.4rem"
+          >
+            —
+          </div>
+          <div
+            id="hilo-status"
+            style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem; min-height: 1.2em"
+          ></div>
+          <div id="hilo-controls"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">📜 규칙</div>
+          <div style="font-size: 0.78rem; color: var(--text-muted); line-height: 1.6">
+            • 코인을 걸고 시작하면 카드(A~K) 한 장이 공개됩니다.<br />
+            • 다음 카드가 <b>높을지(⬆️)</b> <b>낮을지(⬇️)</b> 예측하세요.<br />
+            • 적중하면 배당이 누적되고, 빗나가면 베팅을 전부 잃습니다.<br />
+            • <b>같은 숫자</b>가 나오면 무승부 — 배당 유지하고 다시 예측합니다.<br />
+            • 위험할수록 배당이 큽니다. 언제든 <b>받고 멈추기</b>로 누적 배당을 챙기세요.
+          </div>
+        </div>
+      </div>
+      <nav class="bottom-nav">
+        <button class="nav-btn" onclick="showTab('main')"><span class="nav-icon">🎯</span>베팅</button>
+        <button class="nav-btn" onclick="showTab('rescue')"><span class="nav-icon">🆘</span>구조</button>
+        <button class="nav-btn" onclick="showTab('holdjak')"><span class="nav-icon">🎲</span>홀짝</button>
+        <button class="nav-btn" onclick="showTab('slot')"><span class="nav-icon">🎰</span>슬롯</button>
+        <button class="nav-btn active" onclick="showTab('hilo')"><span class="nav-icon">🃏</span>하이로우</button>
         <button class="nav-btn" onclick="showTab('tournament')"><span class="nav-icon">🏆</span>토너먼트</button>
         <button class="nav-btn" onclick="showTab('exchange')"><span class="nav-icon">💱</span>환전소</button>
         <button class="nav-btn" onclick="showTab('roulette')"><span class="nav-icon">🎡</span>룰렛</button>
@@ -675,6 +736,7 @@
         <button class="nav-btn" onclick="showTab('rescue')"><span class="nav-icon">🆘</span>구조</button>
         <button class="nav-btn" onclick="showTab('holdjak')"><span class="nav-icon">🎲</span>홀짝</button>
         <button class="nav-btn" onclick="showTab('slot')"><span class="nav-icon">🎰</span>슬롯</button>
+        <button class="nav-btn" onclick="showTab('hilo')"><span class="nav-icon">🃏</span>하이로우</button>
         <button class="nav-btn" onclick="showTab('tournament')"><span class="nav-icon">🏆</span>토너먼트</button>
         <button class="nav-btn" onclick="showTab('exchange')"><span class="nav-icon">💱</span>환전소</button>
         <button class="nav-btn" onclick="showTab('roulette')"><span class="nav-icon">🎡</span>룰렛</button>
@@ -701,6 +763,7 @@
         <button class="nav-btn" onclick="showTab('rescue')"><span class="nav-icon">🆘</span>구조</button>
         <button class="nav-btn" onclick="showTab('holdjak')"><span class="nav-icon">🎲</span>홀짝</button>
         <button class="nav-btn" onclick="showTab('slot')"><span class="nav-icon">🎰</span>슬롯</button>
+        <button class="nav-btn" onclick="showTab('hilo')"><span class="nav-icon">🃏</span>하이로우</button>
         <button class="nav-btn" onclick="showTab('tournament')"><span class="nav-icon">🏆</span>토너먼트</button>
         <button class="nav-btn" onclick="showTab('exchange')"><span class="nav-icon">💱</span>환전소</button>
         <button class="nav-btn" onclick="showTab('roulette')"><span class="nav-icon">🎡</span>룰렛</button>
@@ -727,6 +790,7 @@
         <button class="nav-btn" onclick="showTab('rescue')"><span class="nav-icon">🆘</span>구조</button>
         <button class="nav-btn" onclick="showTab('holdjak')"><span class="nav-icon">🎲</span>홀짝</button>
         <button class="nav-btn" onclick="showTab('slot')"><span class="nav-icon">🎰</span>슬롯</button>
+        <button class="nav-btn" onclick="showTab('hilo')"><span class="nav-icon">🃏</span>하이로우</button>
         <button class="nav-btn" onclick="showTab('tournament')"><span class="nav-icon">🏆</span>토너먼트</button>
         <button class="nav-btn" onclick="showTab('exchange')"><span class="nav-icon">💱</span>환전소</button>
         <button class="nav-btn" onclick="showTab('roulette')"><span class="nav-icon">🎡</span>룰렛</button>
@@ -753,6 +817,7 @@
         <button class="nav-btn" onclick="showTab('rescue')"><span class="nav-icon">🆘</span>구조</button>
         <button class="nav-btn" onclick="showTab('holdjak')"><span class="nav-icon">🎲</span>홀짝</button>
         <button class="nav-btn" onclick="showTab('slot')"><span class="nav-icon">🎰</span>슬롯</button>
+        <button class="nav-btn" onclick="showTab('hilo')"><span class="nav-icon">🃏</span>하이로우</button>
         <button class="nav-btn" onclick="showTab('tournament')"><span class="nav-icon">🏆</span>토너먼트</button>
         <button class="nav-btn" onclick="showTab('exchange')"><span class="nav-icon">💱</span>환전소</button>
         <button class="nav-btn active" onclick="showTab('roulette')"><span class="nav-icon">🎡</span>룰렛</button>
@@ -790,6 +855,7 @@
         <button class="nav-btn" onclick="showTab('rescue')"><span class="nav-icon">🆘</span>구조</button>
         <button class="nav-btn" onclick="showTab('holdjak')"><span class="nav-icon">🎲</span>홀짝</button>
         <button class="nav-btn" onclick="showTab('slot')"><span class="nav-icon">🎰</span>슬롯</button>
+        <button class="nav-btn" onclick="showTab('hilo')"><span class="nav-icon">🃏</span>하이로우</button>
         <button class="nav-btn active" onclick="showTab('tournament')"><span class="nav-icon">🏆</span>토너먼트</button>
         <button class="nav-btn" onclick="showTab('exchange')"><span class="nav-icon">💱</span>환전소</button>
         <button class="nav-btn" onclick="showTab('roulette')"><span class="nav-icon">🎡</span>룰렛</button>
@@ -817,6 +883,7 @@
         <button class="nav-btn" onclick="showTab('rescue')"><span class="nav-icon">🆘</span>구조</button>
         <button class="nav-btn" onclick="showTab('holdjak')"><span class="nav-icon">🎲</span>홀짝</button>
         <button class="nav-btn" onclick="showTab('slot')"><span class="nav-icon">🎰</span>슬롯</button>
+        <button class="nav-btn" onclick="showTab('hilo')"><span class="nav-icon">🃏</span>하이로우</button>
         <button class="nav-btn" onclick="showTab('tournament')"><span class="nav-icon">🏆</span>토너먼트</button>
         <button class="nav-btn active" onclick="showTab('exchange')"><span class="nav-icon">💱</span>환전소</button>
         <button class="nav-btn" onclick="showTab('roulette')"><span class="nav-icon">🎡</span>룰렛</button>
@@ -845,6 +912,7 @@
         <button class="nav-btn active" onclick="showTab('rescue')"><span class="nav-icon">🆘</span>구조</button>
         <button class="nav-btn" onclick="showTab('holdjak')"><span class="nav-icon">🎲</span>홀짝</button>
         <button class="nav-btn" onclick="showTab('slot')"><span class="nav-icon">🎰</span>슬롯</button>
+        <button class="nav-btn" onclick="showTab('hilo')"><span class="nav-icon">🃏</span>하이로우</button>
         <button class="nav-btn" onclick="showTab('tournament')"><span class="nav-icon">🏆</span>토너먼트</button>
         <button class="nav-btn" onclick="showTab('exchange')"><span class="nav-icon">💱</span>환전소</button>
         <button class="nav-btn" onclick="showTab('roulette')"><span class="nav-icon">🎡</span>룰렛</button>
@@ -871,6 +939,7 @@
         <button class="nav-btn" onclick="showTab('rescue')"><span class="nav-icon">🆘</span>구조</button>
         <button class="nav-btn" onclick="showTab('holdjak')"><span class="nav-icon">🎲</span>홀짝</button>
         <button class="nav-btn" onclick="showTab('slot')"><span class="nav-icon">🎰</span>슬롯</button>
+        <button class="nav-btn" onclick="showTab('hilo')"><span class="nav-icon">🃏</span>하이로우</button>
         <button class="nav-btn" onclick="showTab('tournament')"><span class="nav-icon">🏆</span>토너먼트</button>
         <button class="nav-btn" onclick="showTab('exchange')"><span class="nav-icon">💱</span>환전소</button>
         <button class="nav-btn" onclick="showTab('roulette')"><span class="nav-icon">🎡</span>룰렛</button>
@@ -897,6 +966,7 @@
         <button class="nav-btn" onclick="showTab('rescue')"><span class="nav-icon">🆘</span>구조</button>
         <button class="nav-btn" onclick="showTab('holdjak')"><span class="nav-icon">🎲</span>홀짝</button>
         <button class="nav-btn" onclick="showTab('slot')"><span class="nav-icon">🎰</span>슬롯</button>
+        <button class="nav-btn" onclick="showTab('hilo')"><span class="nav-icon">🃏</span>하이로우</button>
         <button class="nav-btn" onclick="showTab('tournament')"><span class="nav-icon">🏆</span>토너먼트</button>
         <button class="nav-btn" onclick="showTab('exchange')"><span class="nav-icon">💱</span>환전소</button>
         <button class="nav-btn" onclick="showTab('roulette')"><span class="nav-icon">🎡</span>룰렛</button>
@@ -918,6 +988,7 @@
     <script src="admin_v2.js"></script>
     <script src="holdjak.js"></script>
     <script src="slot.js"></script>
+    <script src="hilo.js"></script>
     <script src="exchange.js"></script>
     <script src="rescue.js"></script>
     <script src="tournament.js"></script>

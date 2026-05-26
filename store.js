@@ -6,6 +6,7 @@ const DEFAULT_GAME_TOGGLES = {
   snack: true,
   holdjak: true,
   slot: true,
+  hilo: true,
   tournament: true,
   roulette: false,
   horserace: false,
@@ -275,6 +276,7 @@ function startSync() {
       else if (id === "page-my") renderMy();
       else if (id === "page-holdjak") renderHoldjak();
       else if (id === "page-slot") renderSlot();
+      else if (id === "page-hilo") renderHilo();
       else if (id === "page-tournament") {
         renderTournament();
         checkTournamentTurn();

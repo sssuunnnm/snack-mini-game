@@ -14,6 +14,7 @@ Firebase Realtime Database 기반의 멀티플레이어 미니게임 모음 — 
 | 🎯 간식 베팅 | 🎳 볼 | 관리자가 결과 입력, 가장 많이 베팅한 간식이 분배 |
 | 🎲 홀짝 | 🪙 코인 | 50초 카운트다운, 어드민/랜덤 모드 선택 |
 | 🎰 슬롯 | 🪙 코인 | 6심볼, 가중치/배율 관리자 조정 가능 |
+| 🃏 하이로우 | 🪙 코인 | 다음 카드 높음/낮음 예측, 연속 적중 시 배당 누적, 무승부 재예측, 언제든 캐시아웃 |
 | 🏆 토너먼트 | 🪙 코인 | 참가비→상금풀 싱글 엘리미네이션 가위바위보, 우승자(±준우승) 분배 |
 
 ### 🤖 자동 게임 (라운드 단위 동기화 애니메이션)
@@ -52,6 +53,7 @@ Firebase Realtime Database 기반의 멀티플레이어 미니게임 모음 — 
 ├── betting.js            # 🎯 간식 베팅 + 리더보드/현황판
 ├── holdjak.js            # 🎲 홀짝
 ├── slot.js               # 🎰 슬롯 + 잭팟 배너
+├── hilo.js               # 🃏 하이로우 (개인 스트릭 카드 게임)
 ├── tournament.js         # 🏆 토너먼트 (싱글 엘리미네이션 가위바위보)
 ├── roulette.js           # 🎡 룰렛
 ├── horserace.js          # 🐎 경마
@@ -91,9 +93,10 @@ store/
     horseraceBets: { [round]: {...} },     # 경마
     lotteryTickets: { [round]: [...] },    # 복권 (다중 티켓)
     stockPositions: { [assetId]: {qty, avgPrice} },
+    hilo: { active, bet, multiplier, current, suit, streak, lastOutcome }, # 하이로우 진행 상태
     fortuneCard, lastRescue, ...
   }
-  gameToggles: { snack, holdjak, slot, tournament, roulette, horserace, lottery, stock }
+  gameToggles: { snack, holdjak, slot, hilo, tournament, roulette, horserace, lottery, stock }
   settings: { inviteCode, bettingSchedule: {enabled, startHour, ...} }
   holdjak: { round, status, result, history }
   slot: { payouts, probabilities }
