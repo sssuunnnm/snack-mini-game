@@ -32,9 +32,10 @@ Firebase Realtime Database 기반의 멀티플레이어 미니게임 모음 — 
 - 🆘 **구조 센터**: 코인 < 10 시 30분마다 1~100코인, 일생 1회 ×2/×5 보너스
 - 🔮 **운세 카드**: 첫 로그인 시 1~80코인 분배 (등급별 가중치)
 - 📢 **공지 시스템**: 관리자 → 모든 유저 상단 fixed 배너
-- 🏆 **리더보드 / 📊 현황판**: 실시간 순위 + 온라인 presence
+- 🏆 **리더보드 / 📊 현황판**: 실시간 순위 + 온라인 presence + 운영 시간 카운트다운 배너
 - 🔑 **초대코드 가입**: 신규 가입 시 관리자가 설정한 초대코드 검증
-- ⏱️ **자동 스케줄러**: 경마/복권/룰렛 라운드를 시간대 + 주기로 자동 실행
+- 🕒 **전역 운영 시간**: 모든 자동 게임(경마·복권·홀짝·베팅)이 공유하는 단일 운영 시간대 — 시작/마감을 한 곳에서 관리, 게임별로는 참여 여부와 라운드 주기만 설정
+- ⏱️ **자동 스케줄러**: 전역 운영 시간 안에서 게임별 주기마다 라운드 자동 오픈·마감
 - 🎁 **추첨 (raffle)**: 관리자가 상품/참가비/당첨자 수 설정 → 유저 응모 → 랜덤 추첨
 
 ---
@@ -69,7 +70,7 @@ Firebase Realtime Database 기반의 멀티플레이어 미니게임 모음 — 
 │
 ├── admin.js              # 관리자: 간식/유저/홀짝/슬롯/환전/토너먼트 패널
 ├── admin_v2.js           # 관리자 v2: 게임 토글/공지/관리자 로그/유저 ± 조정/초대코드
-├── autoschedule.js       # 경마·복권·간식 베팅 자동 실행 스케줄러
+├── autoschedule.js       # 전역 운영시간 + 경마·복권·홀짝·베팅 자동 실행 스케줄러
 │
 ├── SNACK_BETTING_V2.md   # v2 확장 명세서
 ├── CHANGELOG.md          # v2 작업 1~11번 진행 상황
@@ -103,14 +104,18 @@ store/
     fortuneCard, lastRescue, ...
   }
   gameToggles: { snack, holdjak, slot, hilo, blackjack, claw, tournament, roulette, horserace, lottery, stock }
-  settings: { inviteCode, bettingSchedule: {enabled, startHour, ...} }
-  holdjak: { round, status, result, history }
+  settings: {
+    inviteCode,
+    operatingHours: { enabled, startHour, startMin, endHour, endMin },  # 전역 운영 시간 (모든 자동 게임 공유)
+    bettingSchedule: { enabled }                                        # 베팅 참여 토글 (윈도우는 operatingHours 사용)
+  }
+  holdjak: { round, status, result, history, schedule: {enabled} }  # 운영 시간은 settings.operatingHours
   slot: { payouts, probabilities }
   exchange: { startedAt, intervalMin, rates }
   tournament: { status, entryCost, prizePool, runnerUpPct, participants, matches, championUid, runnerUpUid }
   roulette: { round, status, result, history }
-  horserace: { round, status, horses, winner, history, schedule }
-  lottery: { round, status, numbers, payouts, ticketPrice, history, schedule }
+  horserace: { round, status, horses, winner, history, schedule: {enabled, intervalMin} }  # 운영 시간은 settings.operatingHours
+  lottery: { round, status, numbers, payouts, ticketPrice, history, schedule: {enabled, intervalMin} }
   stockMarket: { assets, lastUpdated, volatility, delistings }  # assets[].lowStreak, delistings: 상장폐지 로그
   jackpot: { nick, coins, ts }
 

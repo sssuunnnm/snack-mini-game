@@ -48,13 +48,13 @@ Firebase Firestore + Realtime DB 기반, 순수 HTML/CSS/JS (모듈 분리).
 | PvP 가위바위보 | 관리자 승인 후 양측 선택 |
 
 ### 자동 진행 (신규)
-Firebase 타이머 or 클라이언트 인터벌로 자동 실행. 관리자는 ON/OFF만 제어.
+Firebase 타이머 or 클라이언트 인터벌로 자동 실행. 운영 시간은 **전역 운영 시간**(`settings.operatingHours`)으로 한 번에 관리하고, 게임별로는 참여 여부와 라운드 주기만 설정한다.
 
 | 게임 | 주기 | 설명 |
 |------|------|------|
 | 룰렛 | 관리자 설정 | 베팅 마감 후 자동 스핀, 결과 Firestore 저장 |
-| 경마 | 관리자 설정 | 말 선택 베팅 → 자동 레이스 애니메이션 → 결과 |
-| 복권 | 관리자 설정 | 번호 자동 추첨, 일치 개수별 배당 |
+| 경마 | 전역 운영시간 + 게임별 주기 | 말 선택 베팅 → 자동 레이스 애니메이션 → 결과 |
+| 복권 | 전역 운영시간 + 게임별 주기 | 번호 자동 추첨, 일치 개수별 배당 |
 | 주식/코인 | 30초~5분 | 시세 자동 변동, 유저는 매수/매도로 코인 획득 |
 
 ---
@@ -382,8 +382,13 @@ if (savedCode && inviteInput !== savedCode) {
 - `status → done` 전환 트랜잭션은 관리자가 아닌 **첫 클라이언트**가 commit하고 정산도 수행. 중복 지급은 `paid` / `wonAmount` 플래그 멱등성으로 차단.
 
 ### 자동 스케줄러 (`autoschedule.js`, 명세 외)
-- 경마/복권은 `store/{game}/schedule = {enabled, startHour, startMin, endHour, endMin, intervalMin}`로 시간대 + 주기 자동 실행.
-- 간식 베팅은 `store/settings/bettingSchedule`(윈도우형) — 새 윈도우 시작 시 이전 라운드 베팅 자동 환불.
+- **전역 운영 시간**: 모든 자동 게임(경마·복권·홀짝·베팅)이 `store/settings/operatingHours = {enabled, startHour, startMin, endHour, endMin}` 단일 윈도우를 공유. 시작/마감(끝 < 시작이면 자정 넘김)을 관리자 페이지 한 곳에서 관리.
+- 게임별 설정은 **참여 여부 + 라운드 주기**만 보유:
+  - 경마/복권: `store/{game}/schedule = {enabled, intervalMin}` — 운영 시간 안에서 `intervalMin`분마다 라운드 오픈·마감.
+  - 홀짝: `store/holdjak/schedule = {enabled}` — 라운드 길이는 `HJ_DURATION`(초).
+  - 베팅: `store/settings/bettingSchedule = {enabled}` — 윈도우는 `operatingHours` 사용, 새 윈도우 시작 시 이전 라운드 베팅 자동 환불.
+- 자동 운영 조건은 **전역 `operatingHours.enabled`(마스터) + 게임별 `schedule.enabled`(참여)** 둘 다 ON. 둘 중 하나라도 OFF면 해당 게임은 자동 진행하지 않음.
+- 현황판 리더보드 상단에 운영 상태 배너 표시 — 운영 중이면 "종료까지", 대기 중이면 "다음 운영까지" `HH:MM:SS` 1초 카운트다운.
 - 룰렛은 라운드 단위 admin 스핀 대신 **per-user 스핀(50코인 수수료)** 모델로 전환.
 - 홀짝은 결과 공개 후 자동으로 다음 라운드 진입.
 
