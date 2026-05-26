@@ -304,14 +304,33 @@ let _adminLogsUnsub = null;
 window._adminLogs = {};
 
 function startAdminLogsSync() {
-  if (_adminLogsUnsub) return;
-  _adminLogsUnsub = window._onValue(dbRef("adminLogs"), (snap) => {
-    window._adminLogs = snap.val() || {};
-    const active = document.querySelector(".page.active");
-    if (active?.id === "page-admin" && typeof renderAdminLogs === "function") {
-      renderAdminLogs();
+  // 인증 상태가 바뀌면(익명 → 관리자 이메일) 권한이 달라지므로
+  // 기존 구독을 정리하고 새 토큰으로 재구독한다.
+  if (_adminLogsUnsub) {
+    try { _adminLogsUnsub(); } catch (_) {}
+    _adminLogsUnsub = null;
+  }
+  // 로그가 누적돼도 전송량이 커지지 않도록 최근 50건만 구독한다.
+  // logId가 Date.now() 접두사라 키 정렬 = 시간순 → 별도 인덱스 불필요.
+  const logsRef =
+    typeof window._query === "function"
+      ? window._query(dbRef("adminLogs"), window._orderByKey(), window._limitToLast(50))
+      : dbRef("adminLogs");
+  _adminLogsUnsub = window._onValue(
+    logsRef,
+    (snap) => {
+      window._adminLogs = snap.val() || {};
+      const active = document.querySelector(".page.active");
+      if (active?.id === "page-admin" && typeof renderAdminLogs === "function") {
+        renderAdminLogs();
+      }
+    },
+    (err) => {
+      // 익명 유저는 adminLogs 읽기 권한이 없음 → 구독 취소됨. 관리자 로그인 후 재구독된다.
+      _adminLogsUnsub = null;
+      console.debug("[adminLogs] sync unavailable:", err?.message);
     }
-  });
+  );
 }
 
 // ============================
@@ -357,7 +376,8 @@ window.addEventListener("DOMContentLoaded", () => {
     _authReadyResolve();
     startSync();
     startNoticesSync();
-    startAdminLogsSync();
+    // adminLogs 구독은 관리자 이메일 로그인 직후(auth.js)에 시작한다.
+    // 익명 인증 상태에서는 읽기 권한이 없어 구독이 즉시 취소되기 때문.
     if (typeof startRafflesSync === "function") startRafflesSync();
     if (typeof startAutoScheduler === "function") startAutoScheduler();
   });

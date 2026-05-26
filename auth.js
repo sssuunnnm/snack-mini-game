@@ -29,6 +29,8 @@ async function loginOrRegister() {
     if (!pw)    { toast("비밀번호를 입력해주세요", "error"); return; }
     try {
       await window._signIn(window._auth, email, pw);
+      // 관리자 권한으로 전환됐으니 실시간 관리자 로그를 구독한다.
+      if (typeof startAdminLogsSync === "function") startAdminLogsSync();
       watchPresence(); // 관리자: 온라인 현황 구독 (presence 쓰기는 안 함)
       showPage("admin");
       renderAdmin();
