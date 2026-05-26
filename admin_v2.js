@@ -145,6 +145,9 @@ async function clearInviteCode() {
 // ============================
 //  공지 발송
 // ============================
+// 공지는 재사용하지 않으므로 최근 N개만 보관하고 나머지는 자동 삭제한다.
+const NOTICE_KEEP = 5;
+
 function renderNoticeSection() {
   const el = document.getElementById("admin-notice-panel");
   if (!el) return;
@@ -153,9 +156,10 @@ function renderNoticeSection() {
   const list = Object.entries(notices).sort(
     (a, b) => (b[1].createdAt || 0) - (a[1].createdAt || 0)
   );
+  const displayed = list.slice(0, NOTICE_KEEP);
 
-  const listHtml = list.length
-    ? list
+  const listHtml = displayed.length
+    ? displayed
         .map(([id, n]) => {
           const dt = new Date(n.createdAt || 0);
           const dateStr = dt.toLocaleString("ko-KR", {
@@ -210,7 +214,7 @@ function renderNoticeSection() {
     <div class="divider"></div>
     <div style="font-size:0.72rem;color:var(--text-muted);margin-bottom:0.4rem;font-weight:800;
       text-transform:uppercase;letter-spacing:0.05em">
-      공지 목록 (${list.length}개)
+      공지 목록 (최근 ${displayed.length}개)
     </div>
     ${listHtml}`;
 }
@@ -239,6 +243,7 @@ async function sendNotice() {
     if (!window._notices) window._notices = {};
     window._notices[noticeId] = data;
     localStorage.setItem("snackbet_notices", JSON.stringify(window._notices));
+    await pruneOldNotices();
     titleEl.value = "";
     bodyEl.value = "";
     toast(`📢 공지 발송: ${title}`, "success");
@@ -250,12 +255,39 @@ async function sendNotice() {
 
   try {
     await window._set(dbRef(`notices/${noticeId}`), data);
+    await pruneOldNotices({ id: noticeId, data });
     titleEl.value = "";
     bodyEl.value = "";
     toast(`📢 공지 발송: ${title}`, "success");
     await logAdminAction("notice_send", `공지: ${title}`);
   } catch (e) {
     toast("공지 발송 실패", "error");
+  }
+}
+
+// 최근 NOTICE_KEEP개만 남기고 오래된 공지를 삭제한다.
+// extra: 방금 발송해 아직 구독에 반영되지 않았을 수 있는 공지({id, data})
+async function pruneOldNotices(extra) {
+  const notices = { ...(window._notices || {}) };
+  if (extra) notices[extra.id] = extra.data;
+  const sorted = Object.entries(notices).sort(
+    (a, b) => (b[1].createdAt || 0) - (a[1].createdAt || 0)
+  );
+  const overflow = sorted.slice(NOTICE_KEEP).map(([id]) => id);
+  if (!overflow.length) return;
+
+  if (window._saveOverride) {
+    overflow.forEach((id) => delete window._notices[id]);
+    localStorage.setItem("snackbet_notices", JSON.stringify(window._notices));
+    return;
+  }
+
+  const updates = {};
+  overflow.forEach((id) => (updates[id] = null));
+  try {
+    await window._update(dbRef("notices"), updates);
+  } catch (e) {
+    console.warn("[notice] prune failed:", e?.message);
   }
 }
 
