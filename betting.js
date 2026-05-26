@@ -365,6 +365,8 @@ function renderMy() {
       </div>
     </div>
 
+    ${operatingBannerHtml()}
+
     <!-- 리더보드 -->
     <div class="card">
       <div class="card-title">🏆 볼 리더보드</div>
@@ -388,4 +390,71 @@ function renderMy() {
       </div>
       ${onlineCount ? `<div style="display:flex;flex-wrap:wrap;gap:0.3rem">${onlineChips}</div>` : ""}
     </div>`;
+
+  startOperatingTicker();
+}
+
+// ─── 운영 시간 안내 배너 (리더보드 상단) ───
+//  전역 운영시간이 켜져 있을 때만 노출. 운영 중이면 종료까지, 대기 중이면
+//  다음 운영까지 남은 시간을 1초 단위로 카운트다운한다.
+function operatingBannerHtml() {
+  if (typeof getOperatingStatus !== "function") return "";
+  const st = getOperatingStatus();
+  if (!st.enabled) return "";
+
+  if (st.full) {
+    return `
+      <div class="card" id="operating-banner" data-open="true"
+        style="padding:0.7rem 1rem;display:flex;align-items:center;justify-content:space-between;
+          background:rgba(6,214,160,0.08);border:1px solid rgba(6,214,160,0.3)">
+        <span style="font-weight:800;font-size:0.9rem;color:var(--accent3)">🟢 24시간 운영 중</span>
+      </div>`;
+  }
+
+  const open = st.open;
+  const accent = open ? "var(--accent3)" : "var(--text-muted)";
+  const bg = open ? "rgba(6,214,160,0.08)" : "rgba(255,255,255,0.03)";
+  const border = open ? "rgba(6,214,160,0.3)" : "rgba(255,255,255,0.1)";
+  const label = open ? "운영 종료까지" : "다음 운영까지";
+  return `
+    <div class="card" id="operating-banner" data-open="${open}"
+      style="padding:0.7rem 1rem;display:flex;align-items:center;justify-content:space-between;
+        background:${bg};border:1px solid ${border}">
+      <span style="font-weight:800;font-size:0.9rem;color:${accent}">
+        ${open ? "🟢 게임 운영 중" : "⏸️ 게임 운영 대기"}
+      </span>
+      <span style="font-size:0.82rem;color:var(--text-muted)">
+        ${label}
+        <span id="operating-countdown" style="font-family:'Jua',sans-serif;color:${accent};font-weight:800">
+          ${formatHMS(st.ms)}
+        </span>
+      </span>
+    </div>`;
+}
+
+let _operatingTimer = null;
+function startOperatingTicker() {
+  if (_operatingTimer) {
+    clearInterval(_operatingTimer);
+    _operatingTimer = null;
+  }
+  if (typeof getOperatingStatus !== "function") return;
+  const st = getOperatingStatus();
+  if (!st.enabled || st.full) return; // 카운트다운이 필요 없는 상태
+  _operatingTimer = setInterval(() => {
+    const el = document.getElementById("operating-countdown");
+    if (!el) {
+      clearInterval(_operatingTimer);
+      _operatingTimer = null;
+      return;
+    }
+    const cur = getOperatingStatus();
+    // 운영↔대기 전환되면 배너 색/문구가 바뀌므로 전체 재렌더
+    const banner = document.getElementById("operating-banner");
+    if (!cur.enabled || cur.full || (banner && banner.dataset.open !== String(cur.open))) {
+      if (typeof renderMy === "function") renderMy();
+      return;
+    }
+    el.textContent = formatHMS(cur.ms);
+  }, 1000);
 }

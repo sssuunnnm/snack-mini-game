@@ -5,14 +5,21 @@ function renderAdmin() {
   const betChk = document.getElementById("admin-betting-open");
   if (betChk) {
     betChk.checked = !!store.bettingOpen;
-    const autoOn = !!store.settings?.bettingSchedule?.enabled;
+    const autoOn =
+      !!store.settings?.bettingSchedule?.enabled &&
+      !!store.settings?.operatingHours?.enabled;
     betChk.disabled = autoOn;
     const noteEl = document.getElementById("admin-betting-auto-note");
     if (noteEl) {
       noteEl.textContent = autoOn
-        ? "🔒 자동 운영 중 — 수동 토글은 비활성 (스케줄을 끄면 다시 활성화됩니다)"
+        ? "🔒 전역 운영 시간으로 자동 운영 중 — 수동 토글 비활성"
         : "OFF 시 베팅 마감";
     }
+  }
+
+  const opHoursEl = document.getElementById("admin-operating-hours");
+  if (opHoursEl && typeof renderOperatingHoursEditor === "function") {
+    opHoursEl.innerHTML = renderOperatingHoursEditor();
   }
 
   const betSchedEl = document.getElementById("admin-betting-schedule");

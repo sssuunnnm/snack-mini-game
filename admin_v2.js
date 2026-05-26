@@ -497,6 +497,7 @@ const ACTION_LABELS = {
   notice_delete: "공지 삭제",
   invite_code_set: "초대코드 설정",
   invite_code_clear: "초대코드 해제",
+  operating_hours: "전역 운영 시간",
   horserace_schedule: "경마 자동운영",
   lottery_schedule: "복권 자동운영",
   holdjak_schedule: "홀짝 자동운영",
