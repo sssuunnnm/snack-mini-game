@@ -16,6 +16,7 @@ const TAB_TO_GAME_KEY = {
   slot: "slot",
   hilo: "hilo",
   blackjack: "blackjack",
+  claw: "claw",
   tournament: "tournament",
   roulette: "roulette",
   horserace: "horserace",
@@ -74,6 +75,10 @@ function showTab(tab) {
   } else if (tab === "blackjack") {
     showPage("blackjack");
     renderBlackjack();
+
+  } else if (tab === "claw") {
+    showPage("claw");
+    renderClaw();
 
   } else if (tab === "tournament") {
     showPage("tournament");
