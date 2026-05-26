@@ -92,6 +92,7 @@ function renderAdmin() {
   renderAdminHJSection();
   renderAdminExchange();
   renderAdminSlotPanel();
+  if (typeof renderAdminPlinkoPanel === "function") renderAdminPlinkoPanel();
   if (typeof renderAdminTournamentSection === "function")
     renderAdminTournamentSection();
   if (typeof renderAdminRoulettePanel === "function")
