@@ -6,6 +6,7 @@ const GAME_TOGGLES_META = [
   { key: "holdjak", label: "홀짝", emoji: "🎲" },
   { key: "slot", label: "슬롯", emoji: "🎰" },
   { key: "hilo", label: "하이로우", emoji: "🃏" },
+  { key: "blackjack", label: "블랙잭", emoji: "♠️" },
   { key: "tournament", label: "토너먼트", emoji: "🏆" },
   { key: "roulette", label: "룰렛", emoji: "🎡" },
   { key: "horserace", label: "경마", emoji: "🐎" },

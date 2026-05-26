@@ -15,6 +15,7 @@ const TAB_TO_GAME_KEY = {
   holdjak: "holdjak",
   slot: "slot",
   hilo: "hilo",
+  blackjack: "blackjack",
   tournament: "tournament",
   roulette: "roulette",
   horserace: "horserace",
@@ -69,6 +70,10 @@ function showTab(tab) {
   } else if (tab === "hilo") {
     showPage("hilo");
     renderHilo();
+
+  } else if (tab === "blackjack") {
+    showPage("blackjack");
+    renderBlackjack();
 
   } else if (tab === "tournament") {
     showPage("tournament");
