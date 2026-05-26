@@ -365,16 +365,6 @@ function renderMy() {
       </div>
     </div>
 
-    <!-- 온라인 현황 -->
-    <div class="card" style="padding:0.75rem 1rem">
-      <div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:${onlineCount ? "0.6rem" : "0"}">
-        <span style="font-size:0.82rem;font-weight:800;color:${onlineCount ? "var(--accent3)" : "var(--text-muted)"}">
-          ${onlineCount ? "🟢" : "🔴"} 온라인 ${onlineCount}명
-        </span>
-      </div>
-      ${onlineCount ? `<div style="display:flex;flex-wrap:wrap;gap:0.3rem">${onlineChips}</div>` : ""}
-    </div>
-
     <!-- 리더보드 -->
     <div class="card">
       <div class="card-title">🏆 볼 리더보드</div>
@@ -387,5 +377,15 @@ function renderMy() {
       <div class="card-title">🎯 간식별 베팅 현황</div>
       <div style="font-size:0.72rem;color:var(--text-muted);margin-bottom:0.75rem">총 ${grandTotal}🎳 · ${Object.keys(store.users).length}명 참가</div>
       ${betBarsHtml}
+    </div>
+
+    <!-- 온라인 현황 -->
+    <div class="card" style="padding:0.75rem 1rem">
+      <div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:${onlineCount ? "0.6rem" : "0"}">
+        <span style="font-size:0.82rem;font-weight:800;color:${onlineCount ? "var(--accent3)" : "var(--text-muted)"}">
+          ${onlineCount ? "🟢" : "🔴"} 온라인 ${onlineCount}명
+        </span>
+      </div>
+      ${onlineCount ? `<div style="display:flex;flex-wrap:wrap;gap:0.3rem">${onlineChips}</div>` : ""}
     </div>`;
 }
