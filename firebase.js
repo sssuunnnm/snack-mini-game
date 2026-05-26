@@ -9,6 +9,9 @@ import {
   get,
   runTransaction,
   onDisconnect,
+  query,
+  orderByKey,
+  limitToLast,
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 import {
   getAuth,
@@ -44,5 +47,8 @@ window._signInAnon = signInAnonymously;
 window._onAuthStateChanged = onAuthStateChanged;
 window._runTransaction = runTransaction;
 window._onDisconnect = onDisconnect;
+window._query = query;
+window._orderByKey = orderByKey;
+window._limitToLast = limitToLast;
 window._firebaseReady = true;
 window.dispatchEvent(new Event("firebaseReady"));

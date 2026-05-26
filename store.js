@@ -310,8 +310,14 @@ function startAdminLogsSync() {
     try { _adminLogsUnsub(); } catch (_) {}
     _adminLogsUnsub = null;
   }
+  // 로그가 누적돼도 전송량이 커지지 않도록 최근 50건만 구독한다.
+  // logId가 Date.now() 접두사라 키 정렬 = 시간순 → 별도 인덱스 불필요.
+  const logsRef =
+    typeof window._query === "function"
+      ? window._query(dbRef("adminLogs"), window._orderByKey(), window._limitToLast(50))
+      : dbRef("adminLogs");
   _adminLogsUnsub = window._onValue(
-    dbRef("adminLogs"),
+    logsRef,
     (snap) => {
       window._adminLogs = snap.val() || {};
       const active = document.querySelector(".page.active");
