@@ -94,27 +94,44 @@ async function loginOrRegister() {
     return;
   }
 
-  // ② v2.0 호환: 닉네임 키로 저장된 기존 데이터가 있는 경우 → 마이그레이션
-  if (store.users[nick]) {
-    const legacy = store.users[nick];
-    if (legacy.pw !== pw) {
+  // ② 닉네임+비밀번호로 기존 계정 조회
+  //    익명 UID는 세션 복원 실패·시크릿 모드·관리자 로그인 등으로 바뀔 수 있다.
+  //    UID가 바뀌어도 자격증명이 맞으면 저장된 계정으로 로그인시킨다.
+  //    (닉네임은 가입 시 유일성이 보장되므로 매칭되는 계정은 최대 1개)
+  const existingEntry = Object.entries(store.users).find(
+    ([key, u]) => (u && u.nick === nick) || key === nick
+  );
+  if (existingEntry) {
+    const [existingKey, existingUser] = existingEntry;
+    if (existingUser.pw !== pw) {
       toast("비밀번호가 틀렸어요", "error");
       return;
     }
-    // 기존 데이터를 UID 키로 이전, nick 필드 추가
-    const migratedUser = { ...legacy, nick };
-    currentUser = uid;
-    currentNick = nick;
-    if (window._saveOverride) {
-      store.users[uid] = migratedUser;
-      delete store.users[nick];
-      localStorage.setItem("snackbet_store", JSON.stringify(store));
-    } else {
-      // 원자적으로 새 키 쓰기 + 구 키 삭제
-      await window._update(dbRef("store/users"), { [uid]: migratedUser, [nick]: null });
+
+    // 레거시(닉네임을 키로 저장) 계정 → 현재 UID 키로 마이그레이션
+    if (!existingUser.nick || existingKey === nick) {
+      const migratedUser = { ...existingUser, nick };
+      currentUser = uid;
+      currentNick = nick;
+      if (window._saveOverride) {
+        store.users[uid] = migratedUser;
+        if (existingKey !== uid) delete store.users[existingKey];
+        localStorage.setItem("snackbet_store", JSON.stringify(store));
+      } else {
+        // 원자적으로 새 키 쓰기 + 구 키 삭제
+        const updates = { [uid]: migratedUser };
+        if (existingKey !== uid) updates[existingKey] = null;
+        await window._update(dbRef("store/users"), updates);
+      }
+      toast(`기존 계정을 이 기기에 연결했어요 (${nick})`, "success");
+      _afterLogin(migratedUser);
+      return;
     }
-    toast(`기존 계정을 이 기기에 연결했어요 (${nick})`, "success");
-    _afterLogin(migratedUser);
+
+    // 정상(UID 키) 계정 → 저장된 UID 그대로 로그인 (기기 UID가 바뀐 경우 포함)
+    currentUser = existingKey;
+    currentNick = existingUser.nick;
+    _afterLogin(existingUser);
     return;
   }
 

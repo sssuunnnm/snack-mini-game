@@ -191,6 +191,7 @@
         <button class="nav-btn" onclick="showTab('hilo')"><span class="nav-icon">🃏</span>하이로우</button>
         <button class="nav-btn" onclick="showTab('blackjack')"><span class="nav-icon">♠️</span>블랙잭</button>
         <button class="nav-btn" onclick="showTab('claw')"><span class="nav-icon">🧸</span>인형뽑기</button>
+        <button class="nav-btn" onclick="showTab('plinko')"><span class="nav-icon">🔵</span>플린코</button>
         <button class="nav-btn" onclick="showTab('tournament')"><span class="nav-icon">🏆</span>토너먼트</button>
         <button class="nav-btn" onclick="showTab('roulette')"><span class="nav-icon">🎡</span>룰렛</button>
         <button class="nav-btn" onclick="showTab('horserace')"><span class="nav-icon">🐎</span>경마</button>
@@ -217,6 +218,7 @@
         <button class="nav-btn" onclick="showTab('hilo')"><span class="nav-icon">🃏</span>하이로우</button>
         <button class="nav-btn" onclick="showTab('blackjack')"><span class="nav-icon">♠️</span>블랙잭</button>
         <button class="nav-btn" onclick="showTab('claw')"><span class="nav-icon">🧸</span>인형뽑기</button>
+        <button class="nav-btn" onclick="showTab('plinko')"><span class="nav-icon">🔵</span>플린코</button>
         <button class="nav-btn" onclick="showTab('tournament')"><span class="nav-icon">🏆</span>토너먼트</button>
         <button class="nav-btn" onclick="showTab('roulette')"><span class="nav-icon">🎡</span>룰렛</button>
         <button class="nav-btn" onclick="showTab('horserace')"><span class="nav-icon">🐎</span>경마</button>
@@ -340,6 +342,11 @@
         <div class="card admin-section">
           <h3>🎰 슬롯 배율 설정</h3>
           <div id="admin-slot-panel"></div>
+        </div>
+
+        <div class="card admin-section">
+          <h3>🔵 플린코 배율 설정</h3>
+          <div id="admin-plinko-panel"></div>
         </div>
 
         <div class="card admin-section">
@@ -580,6 +587,7 @@
         <button class="nav-btn" onclick="showTab('hilo')"><span class="nav-icon">🃏</span>하이로우</button>
         <button class="nav-btn" onclick="showTab('blackjack')"><span class="nav-icon">♠️</span>블랙잭</button>
         <button class="nav-btn" onclick="showTab('claw')"><span class="nav-icon">🧸</span>인형뽑기</button>
+        <button class="nav-btn" onclick="showTab('plinko')"><span class="nav-icon">🔵</span>플린코</button>
         <button class="nav-btn" onclick="showTab('tournament')"><span class="nav-icon">🏆</span>토너먼트</button>
         <button class="nav-btn" onclick="showTab('roulette')"><span class="nav-icon">🎡</span>룰렛</button>
         <button class="nav-btn" onclick="showTab('horserace')"><span class="nav-icon">🐎</span>경마</button>
@@ -665,6 +673,103 @@
         <button class="nav-btn" onclick="showTab('hilo')"><span class="nav-icon">🃏</span>하이로우</button>
         <button class="nav-btn" onclick="showTab('blackjack')"><span class="nav-icon">♠️</span>블랙잭</button>
         <button class="nav-btn" onclick="showTab('claw')"><span class="nav-icon">🧸</span>인형뽑기</button>
+        <button class="nav-btn" onclick="showTab('plinko')"><span class="nav-icon">🔵</span>플린코</button>
+        <button class="nav-btn" onclick="showTab('tournament')"><span class="nav-icon">🏆</span>토너먼트</button>
+        <button class="nav-btn" onclick="showTab('roulette')"><span class="nav-icon">🎡</span>룰렛</button>
+        <button class="nav-btn" onclick="showTab('horserace')"><span class="nav-icon">🐎</span>경마</button>
+        <button class="nav-btn" onclick="showTab('lottery')"><span class="nav-icon">🎟️</span>복권</button>
+        <button class="nav-btn" onclick="showTab('stock')"><span class="nav-icon">📈</span>주식</button>
+        <button class="nav-btn" onclick="showTab('raffle')"><span class="nav-icon">🎁</span>추첨</button>
+        <button class="nav-btn" onclick="showTab('exchange')"><span class="nav-icon">💱</span>환전소</button>
+        <button class="nav-btn" onclick="showTab('rescue')"><span class="nav-icon">🆘</span>구조</button>
+        <button class="nav-btn" onclick="showTab('my')"><span class="nav-icon">📊</span>현황판</button>
+        <button class="nav-btn" onclick="showTab('achievements')"><span class="nav-icon">🏅</span>업적</button>
+      </nav>
+    </div>
+
+    <!-- PLINKO -->
+    <div class="page" id="page-plinko">
+      <header>
+        <div class="logo">🔵 플린코</div>
+        <div class="subtitle">공을 떨어뜨려 대박 슬롯을 노려라!</div>
+      </header>
+      <div class="container pb-nav">
+        <div class="card" style="text-align: center">
+          <div style="font-size: 0.8rem; color: var(--text-muted)">
+            내 잔여 코인
+          </div>
+          <div
+            style="font-family: 'Jua', sans-serif; font-size: 2rem; color: var(--coin); margin-bottom: 1rem"
+            id="plinko-coin"
+          >
+            🪙 0
+          </div>
+          <div
+            id="plinko-board"
+            style="
+              position: relative;
+              background: var(--surface2);
+              border-radius: 12px;
+              padding: 0.75rem 0.5rem;
+              margin-bottom: 0.6rem;
+              min-height: 240px;
+              overflow: hidden;
+            "
+          >
+            <div id="plinko-pins"></div>
+            <div
+              id="plinko-ball"
+              style="
+                position: absolute;
+                top: 0;
+                left: 50%;
+                width: 16px;
+                height: 16px;
+                margin-left: -8px;
+                margin-top: -8px;
+                border-radius: 50%;
+                background: radial-gradient(circle at 30% 30%, #fff, var(--coin));
+                box-shadow: 0 0 8px var(--coin);
+                opacity: 0;
+                z-index: 2;
+              "
+            ></div>
+          </div>
+          <div
+            id="plinko-slots"
+            style="display: flex; gap: 3px; margin-bottom: 1rem"
+          ></div>
+          <div style="margin-bottom: 1rem">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.4rem">
+              <span style="font-size:0.78rem;color:var(--text-muted)">베팅 코인</span>
+              <span id="plinko-bet-label" style="font-family:'Jua',sans-serif;font-size:1.2rem;color:var(--coin)">🪙 1</span>
+            </div>
+            <input type="range" id="plinko-bet-slider" min="1" max="1" value="1"
+              style="width:100%;accent-color:var(--coin)"
+              oninput="document.getElementById('plinko-bet-label').textContent='🪙 '+this.value">
+          </div>
+          <button class="btn btn-accent" onclick="dropPlinko()" id="plinko-drop-btn">
+            🔵 공 떨어뜨리기
+          </button>
+        </div>
+        <div class="card">
+          <div class="card-title">📜 규칙</div>
+          <div style="font-size: 0.78rem; color: var(--text-muted); line-height: 1.6">
+            • 코인을 걸고 공을 떨어뜨리면 핀에 튕기며 내려옵니다.<br />
+            • 공이 안착한 <b>바닥 슬롯의 배율</b>만큼 코인을 받습니다.<br />
+            • <b>가운데</b>는 자주 떨어지지만 배율이 낮고, <b>양끝</b>은 드물게 떨어지지만 대박입니다.<br />
+            • 결과는 서버에서 공정하게 결정됩니다.
+          </div>
+        </div>
+      </div>
+      <nav class="bottom-nav">
+        <button class="nav-btn" onclick="showTab('main')"><span class="nav-icon">🎯</span>베팅</button>
+        <button class="nav-btn" onclick="showTab('holdjak')"><span class="nav-icon">🎲</span>홀짝</button>
+        <button class="nav-btn" onclick="showTab('slot')"><span class="nav-icon">🎰</span>슬롯</button>
+        <button class="nav-btn" onclick="showTab('hilo')"><span class="nav-icon">🃏</span>하이로우</button>
+        <button class="nav-btn" onclick="showTab('blackjack')"><span class="nav-icon">♠️</span>블랙잭</button>
+        <button class="nav-btn" onclick="showTab('claw')"><span class="nav-icon">🧸</span>인형뽑기</button>
+        <button class="nav-btn active" onclick="showTab('plinko')"><span class="nav-icon">🔵</span>플린코</button>
         <button class="nav-btn" onclick="showTab('tournament')"><span class="nav-icon">🏆</span>토너먼트</button>
         <button class="nav-btn" onclick="showTab('roulette')"><span class="nav-icon">🎡</span>룰렛</button>
         <button class="nav-btn" onclick="showTab('horserace')"><span class="nav-icon">🐎</span>경마</button>
@@ -724,6 +829,7 @@
         <button class="nav-btn active" onclick="showTab('hilo')"><span class="nav-icon">🃏</span>하이로우</button>
         <button class="nav-btn" onclick="showTab('blackjack')"><span class="nav-icon">♠️</span>블랙잭</button>
         <button class="nav-btn" onclick="showTab('claw')"><span class="nav-icon">🧸</span>인형뽑기</button>
+        <button class="nav-btn" onclick="showTab('plinko')"><span class="nav-icon">🔵</span>플린코</button>
         <button class="nav-btn" onclick="showTab('tournament')"><span class="nav-icon">🏆</span>토너먼트</button>
         <button class="nav-btn" onclick="showTab('roulette')"><span class="nav-icon">🎡</span>룰렛</button>
         <button class="nav-btn" onclick="showTab('horserace')"><span class="nav-icon">🐎</span>경마</button>
@@ -778,6 +884,7 @@
         <button class="nav-btn" onclick="showTab('hilo')"><span class="nav-icon">🃏</span>하이로우</button>
         <button class="nav-btn active" onclick="showTab('blackjack')"><span class="nav-icon">♠️</span>블랙잭</button>
         <button class="nav-btn" onclick="showTab('claw')"><span class="nav-icon">🧸</span>인형뽑기</button>
+        <button class="nav-btn" onclick="showTab('plinko')"><span class="nav-icon">🔵</span>플린코</button>
         <button class="nav-btn" onclick="showTab('tournament')"><span class="nav-icon">🏆</span>토너먼트</button>
         <button class="nav-btn" onclick="showTab('roulette')"><span class="nav-icon">🎡</span>룰렛</button>
         <button class="nav-btn" onclick="showTab('horserace')"><span class="nav-icon">🐎</span>경마</button>
@@ -834,6 +941,7 @@
         <button class="nav-btn" onclick="showTab('hilo')"><span class="nav-icon">🃏</span>하이로우</button>
         <button class="nav-btn" onclick="showTab('blackjack')"><span class="nav-icon">♠️</span>블랙잭</button>
         <button class="nav-btn active" onclick="showTab('claw')"><span class="nav-icon">🧸</span>인형뽑기</button>
+        <button class="nav-btn" onclick="showTab('plinko')"><span class="nav-icon">🔵</span>플린코</button>
         <button class="nav-btn" onclick="showTab('tournament')"><span class="nav-icon">🏆</span>토너먼트</button>
         <button class="nav-btn" onclick="showTab('roulette')"><span class="nav-icon">🎡</span>룰렛</button>
         <button class="nav-btn" onclick="showTab('horserace')"><span class="nav-icon">🐎</span>경마</button>
@@ -863,6 +971,7 @@
         <button class="nav-btn" onclick="showTab('hilo')"><span class="nav-icon">🃏</span>하이로우</button>
         <button class="nav-btn" onclick="showTab('blackjack')"><span class="nav-icon">♠️</span>블랙잭</button>
         <button class="nav-btn" onclick="showTab('claw')"><span class="nav-icon">🧸</span>인형뽑기</button>
+        <button class="nav-btn" onclick="showTab('plinko')"><span class="nav-icon">🔵</span>플린코</button>
         <button class="nav-btn" onclick="showTab('tournament')"><span class="nav-icon">🏆</span>토너먼트</button>
         <button class="nav-btn" onclick="showTab('roulette')"><span class="nav-icon">🎡</span>룰렛</button>
         <button class="nav-btn" onclick="showTab('horserace')"><span class="nav-icon">🐎</span>경마</button>
@@ -892,6 +1001,7 @@
         <button class="nav-btn" onclick="showTab('hilo')"><span class="nav-icon">🃏</span>하이로우</button>
         <button class="nav-btn" onclick="showTab('blackjack')"><span class="nav-icon">♠️</span>블랙잭</button>
         <button class="nav-btn" onclick="showTab('claw')"><span class="nav-icon">🧸</span>인형뽑기</button>
+        <button class="nav-btn" onclick="showTab('plinko')"><span class="nav-icon">🔵</span>플린코</button>
         <button class="nav-btn" onclick="showTab('tournament')"><span class="nav-icon">🏆</span>토너먼트</button>
         <button class="nav-btn" onclick="showTab('roulette')"><span class="nav-icon">🎡</span>룰렛</button>
         <button class="nav-btn" onclick="showTab('horserace')"><span class="nav-icon">🐎</span>경마</button>
@@ -921,6 +1031,7 @@
         <button class="nav-btn" onclick="showTab('hilo')"><span class="nav-icon">🃏</span>하이로우</button>
         <button class="nav-btn" onclick="showTab('blackjack')"><span class="nav-icon">♠️</span>블랙잭</button>
         <button class="nav-btn" onclick="showTab('claw')"><span class="nav-icon">🧸</span>인형뽑기</button>
+        <button class="nav-btn" onclick="showTab('plinko')"><span class="nav-icon">🔵</span>플린코</button>
         <button class="nav-btn" onclick="showTab('tournament')"><span class="nav-icon">🏆</span>토너먼트</button>
         <button class="nav-btn" onclick="showTab('roulette')"><span class="nav-icon">🎡</span>룰렛</button>
         <button class="nav-btn active" onclick="showTab('horserace')"><span class="nav-icon">🐎</span>경마</button>
@@ -950,6 +1061,7 @@
         <button class="nav-btn" onclick="showTab('hilo')"><span class="nav-icon">🃏</span>하이로우</button>
         <button class="nav-btn" onclick="showTab('blackjack')"><span class="nav-icon">♠️</span>블랙잭</button>
         <button class="nav-btn" onclick="showTab('claw')"><span class="nav-icon">🧸</span>인형뽑기</button>
+        <button class="nav-btn" onclick="showTab('plinko')"><span class="nav-icon">🔵</span>플린코</button>
         <button class="nav-btn" onclick="showTab('tournament')"><span class="nav-icon">🏆</span>토너먼트</button>
         <button class="nav-btn active" onclick="showTab('roulette')"><span class="nav-icon">🎡</span>룰렛</button>
         <button class="nav-btn" onclick="showTab('horserace')"><span class="nav-icon">🐎</span>경마</button>
@@ -990,6 +1102,7 @@
         <button class="nav-btn" onclick="showTab('hilo')"><span class="nav-icon">🃏</span>하이로우</button>
         <button class="nav-btn" onclick="showTab('blackjack')"><span class="nav-icon">♠️</span>블랙잭</button>
         <button class="nav-btn" onclick="showTab('claw')"><span class="nav-icon">🧸</span>인형뽑기</button>
+        <button class="nav-btn" onclick="showTab('plinko')"><span class="nav-icon">🔵</span>플린코</button>
         <button class="nav-btn active" onclick="showTab('tournament')"><span class="nav-icon">🏆</span>토너먼트</button>
         <button class="nav-btn" onclick="showTab('roulette')"><span class="nav-icon">🎡</span>룰렛</button>
         <button class="nav-btn" onclick="showTab('horserace')"><span class="nav-icon">🐎</span>경마</button>
@@ -1020,6 +1133,7 @@
         <button class="nav-btn" onclick="showTab('hilo')"><span class="nav-icon">🃏</span>하이로우</button>
         <button class="nav-btn" onclick="showTab('blackjack')"><span class="nav-icon">♠️</span>블랙잭</button>
         <button class="nav-btn" onclick="showTab('claw')"><span class="nav-icon">🧸</span>인형뽑기</button>
+        <button class="nav-btn" onclick="showTab('plinko')"><span class="nav-icon">🔵</span>플린코</button>
         <button class="nav-btn" onclick="showTab('tournament')"><span class="nav-icon">🏆</span>토너먼트</button>
         <button class="nav-btn" onclick="showTab('roulette')"><span class="nav-icon">🎡</span>룰렛</button>
         <button class="nav-btn" onclick="showTab('horserace')"><span class="nav-icon">🐎</span>경마</button>
@@ -1051,6 +1165,7 @@
         <button class="nav-btn" onclick="showTab('hilo')"><span class="nav-icon">🃏</span>하이로우</button>
         <button class="nav-btn" onclick="showTab('blackjack')"><span class="nav-icon">♠️</span>블랙잭</button>
         <button class="nav-btn" onclick="showTab('claw')"><span class="nav-icon">🧸</span>인형뽑기</button>
+        <button class="nav-btn" onclick="showTab('plinko')"><span class="nav-icon">🔵</span>플린코</button>
         <button class="nav-btn" onclick="showTab('tournament')"><span class="nav-icon">🏆</span>토너먼트</button>
         <button class="nav-btn" onclick="showTab('roulette')"><span class="nav-icon">🎡</span>룰렛</button>
         <button class="nav-btn" onclick="showTab('horserace')"><span class="nav-icon">🐎</span>경마</button>
@@ -1080,6 +1195,7 @@
         <button class="nav-btn" onclick="showTab('hilo')"><span class="nav-icon">🃏</span>하이로우</button>
         <button class="nav-btn" onclick="showTab('blackjack')"><span class="nav-icon">♠️</span>블랙잭</button>
         <button class="nav-btn" onclick="showTab('claw')"><span class="nav-icon">🧸</span>인형뽑기</button>
+        <button class="nav-btn" onclick="showTab('plinko')"><span class="nav-icon">🔵</span>플린코</button>
         <button class="nav-btn" onclick="showTab('tournament')"><span class="nav-icon">🏆</span>토너먼트</button>
         <button class="nav-btn" onclick="showTab('roulette')"><span class="nav-icon">🎡</span>룰렛</button>
         <button class="nav-btn" onclick="showTab('horserace')"><span class="nav-icon">🐎</span>경마</button>
@@ -1109,6 +1225,7 @@
         <button class="nav-btn" onclick="showTab('hilo')"><span class="nav-icon">🃏</span>하이로우</button>
         <button class="nav-btn" onclick="showTab('blackjack')"><span class="nav-icon">♠️</span>블랙잭</button>
         <button class="nav-btn" onclick="showTab('claw')"><span class="nav-icon">🧸</span>인형뽑기</button>
+        <button class="nav-btn" onclick="showTab('plinko')"><span class="nav-icon">🔵</span>플린코</button>
         <button class="nav-btn" onclick="showTab('tournament')"><span class="nav-icon">🏆</span>토너먼트</button>
         <button class="nav-btn" onclick="showTab('roulette')"><span class="nav-icon">🎡</span>룰렛</button>
         <button class="nav-btn" onclick="showTab('horserace')"><span class="nav-icon">🐎</span>경마</button>
@@ -1134,6 +1251,7 @@
     <script src="hilo.js"></script>
     <script src="blackjack.js"></script>
     <script src="claw.js"></script>
+    <script src="plinko.js"></script>
     <script src="exchange.js"></script>
     <script src="rescue.js"></script>
     <script src="tournament.js"></script>

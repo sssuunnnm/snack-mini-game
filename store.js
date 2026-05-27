@@ -9,6 +9,7 @@ const DEFAULT_GAME_TOGGLES = {
   hilo: true,
   blackjack: true,
   claw: true,
+  plinko: true,
   tournament: true,
   roulette: false,
   horserace: false,
@@ -300,6 +301,7 @@ function startSync() {
       else if (id === "page-hilo") renderHilo();
       else if (id === "page-blackjack") renderBlackjack();
       else if (id === "page-claw") renderClaw();
+      else if (id === "page-plinko") renderPlinko();
       else if (id === "page-tournament") {
         renderTournament();
         checkTournamentTurn();
