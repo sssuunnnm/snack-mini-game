@@ -3,7 +3,7 @@
 // ============================
 // 3x3 도감 보드. 빈 칸을 조준해 집게를 내려 인형을 뽑고(성공률 기반),
 // 한 줄(가로/세로/대각) 완성마다 보너스 코인, 9칸 풀하우스 시 잭팟 + 보드 리셋.
-// 연속 실패가 쌓이면 확정 성공(천장). 보상은 라인/풀하우스에서만 지급.
+// 매 시도는 순수 성공률로만 판정(확정/천장 없음). 보상은 라인/풀하우스에서만 지급.
 //
 // 상태는 store/users/{uid}/clawBingo 에 저장. 시도 비용은 즉시 차감, 모든 정산은
 // Firebase 트랜잭션. 보상은 보드 완성 기준 고정이라 "운=비용 절감" 구조
@@ -11,8 +11,7 @@
 
 const CLAW_DOLLS = ["🧸", "🐰", "🐱", "🐶", "🐼", "🦊", "🐸", "🐥", "🦄"];
 const CLAW_COST = 10; // 1회 시도 비용
-const CLAW_SUCCESS_RATE = 0.45; // 기본 성공률
-const CLAW_PITY = 5; // 연속 실패 N회 누적 시 다음 확정
+const CLAW_SUCCESS_RATE = 0.45; // 성공률
 const CLAW_LINE_REWARD = 15; // 라인 완성 보너스
 const CLAW_JACKPOT = 60; // 풀하우스 잭팟
 const CLAW_LINES = [
@@ -58,7 +57,6 @@ function renderClaw() {
 
   const cb = clawState();
   const board = clawNormBoard(cb?.board);
-  const missStreak = cb?.missStreak || 0;
   const fullClears = cb?.fullClears || 0;
 
   const gridEl = document.getElementById("claw-grid");
@@ -76,12 +74,6 @@ function renderClaw() {
           onclick="clawAim(${i})">${CLAW_DOLLS[i]}</div>`;
       })
       .join("");
-  }
-
-  const gaugeEl = document.getElementById("claw-gauge");
-  if (gaugeEl) {
-    const left = Math.max(0, CLAW_PITY - missStreak);
-    gaugeEl.textContent = left > 0 ? `🎯 확정까지 ${left}회` : "🎯 다음 확정!";
   }
 
   const statsEl = document.getElementById("claw-stats");
@@ -161,23 +153,20 @@ async function playClaw() {
       const cb = ud.clawBingo;
       let board = clawNormBoard(cb && cb.board);
       let claimed = clawNormLines(cb && cb.claimedLines);
-      let missStreak = (cb && cb.missStreak) || 0;
       let fullClears = (cb && cb.fullClears) || 0;
 
       if (board[target]) return; // 이미 채워진 칸 → abort
 
       ud.coins -= CLAW_COST;
-      const forced = missStreak >= CLAW_PITY;
       const drawN = (ud.clawDrawCount || 0) + 1;
       ud.clawDrawCount = drawN;
       const roll = hashRoll(`${currentUser}:claw:${drawN}:${Date.now()}:${Math.random()}`);
-      const success = forced || roll < CLAW_SUCCESS_RATE;
+      const success = roll < CLAW_SUCCESS_RATE;
 
       const result = { success, target, lineCoins: 0, fullHouse: false, jackpot: 0 };
 
       if (success) {
         board[target] = 1;
-        missStreak = 0;
         CLAW_LINES.forEach((ln, li) => {
           if (!claimed[li] && ln.every((idx) => board[idx])) {
             claimed[li] = true;
@@ -194,11 +183,9 @@ async function playClaw() {
           board = Array(9).fill(0); // 보드 리셋
           claimed = Array(8).fill(false);
         }
-      } else {
-        missStreak += 1;
       }
 
-      ud.clawBingo = { board, missStreak, claimedLines: claimed, fullClears, lastResult: result };
+      ud.clawBingo = { board, claimedLines: claimed, fullClears, lastResult: result };
       return ud;
     });
 

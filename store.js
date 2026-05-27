@@ -10,7 +10,6 @@ const DEFAULT_GAME_TOGGLES = {
   blackjack: true,
   claw: true,
   plinko: true,
-  tournament: true,
   roulette: false,
   horserace: false,
   lottery: false,
@@ -26,7 +25,6 @@ let store = {
     round: 1,
     open: false,
     result: null,
-    pendingResult: null,
     openedAt: null,
     history: [],
     schedule: {
@@ -38,7 +36,6 @@ let store = {
     },
   },
   slot: { lastPlayed: {} },
-  tournament: { status: "idle" },
   jackpot: null,
   exchange: { startedAt: null, intervalMin: 10, rates: [100, 200, 500] },
   gameToggles: { ...DEFAULT_GAME_TOGGLES },
@@ -168,7 +165,6 @@ function startSync() {
       round: 1,
       open: false,
       result: null,
-      pendingResult: null,
       openedAt: null,
       history: [],
     };
@@ -182,7 +178,6 @@ function startSync() {
       };
     }
     store.slot = val.slot || { lastPlayed: {} };
-    store.tournament = val.tournament || { status: "idle" };
     store.jackpot = val.jackpot || null;
     store.exchange = val.exchange || {
       startedAt: null,
@@ -302,16 +297,12 @@ function startSync() {
       else if (id === "page-blackjack") renderBlackjack();
       else if (id === "page-claw") renderClaw();
       else if (id === "page-plinko") renderPlinko();
-      else if (id === "page-tournament") {
-        renderTournament();
-        checkTournamentTurn();
-      } else if (id === "page-exchange") renderExchange();
+      else if (id === "page-exchange") renderExchange();
       else if (id === "page-rescue") renderRescue();
       else if (id === "page-roulette") renderRoulette();
       else if (id === "page-horserace") renderHorserace();
       else if (id === "page-lottery") renderLottery();
       else if (id === "page-stock") renderStock();
-      else if (id === "page-raffle" && typeof renderRaffle === "function") renderRaffle();
     }
     if (id === "page-admin") renderAdmin();
 
@@ -420,7 +411,6 @@ window.addEventListener("DOMContentLoaded", () => {
     startNoticesSync();
     // adminLogs 구독은 관리자 이메일 로그인 직후(auth.js)에 시작한다.
     // 익명 인증 상태에서는 읽기 권한이 없어 구독이 즉시 취소되기 때문.
-    if (typeof startRafflesSync === "function") startRafflesSync();
     if (typeof startAutoScheduler === "function") startAutoScheduler();
   });
 });
@@ -448,12 +438,10 @@ function useFallback() {
         round: 1,
         open: false,
         result: null,
-        pendingResult: null,
         openedAt: null,
         history: [],
       },
       slot: { lastPlayed: {} },
-      tournament: { status: "idle" },
       jackpot: null,
       exchange: { startedAt: null, intervalMin: 10, rates: [100, 200, 500] },
       gameToggles: { ...DEFAULT_GAME_TOGGLES },
@@ -493,9 +481,6 @@ function useFallback() {
     localStorage.getItem("snackbet_adminLogs") || "null"
   );
   window._adminLogs = savedLogs || {};
-
-  // raffles 복원 (localStorage)
-  if (typeof startRafflesSync === "function") startRafflesSync();
 }
 
 // ============================

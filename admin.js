@@ -93,8 +93,6 @@ function renderAdmin() {
   renderAdminExchange();
   renderAdminSlotPanel();
   if (typeof renderAdminPlinkoPanel === "function") renderAdminPlinkoPanel();
-  if (typeof renderAdminTournamentSection === "function")
-    renderAdminTournamentSection();
   if (typeof renderAdminRoulettePanel === "function")
     renderAdminRoulettePanel();
   if (typeof renderAdminHorseracePanel === "function")
@@ -103,8 +101,6 @@ function renderAdmin() {
     renderAdminLotteryPanel();
   if (typeof renderAdminStockPanel === "function")
     renderAdminStockPanel();
-  if (typeof renderAdminRafflePanel === "function")
-    renderAdminRafflePanel();
   renderNoticeSection();
   if (typeof renderAdminAchievementsPanel === "function") renderAdminAchievementsPanel();
   renderAdminLogs();

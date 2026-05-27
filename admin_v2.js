@@ -9,7 +9,6 @@ const GAME_TOGGLES_META = [
   { key: "blackjack", label: "블랙잭", emoji: "♠️" },
   { key: "claw", label: "인형뽑기", emoji: "🧸" },
   { key: "plinko", label: "플린코", emoji: "🔵" },
-  { key: "tournament", label: "토너먼트", emoji: "🏆" },
   { key: "roulette", label: "룰렛", emoji: "🎡" },
   { key: "horserace", label: "경마", emoji: "🐎" },
   { key: "lottery", label: "복권", emoji: "🎟️" },
@@ -503,10 +502,6 @@ const ACTION_LABELS = {
   lottery_schedule: "복권 자동운영",
   holdjak_schedule: "홀짝 자동운영",
   betting_schedule: "베팅 자동운영",
-  raffle_create: "추첨 생성",
-  raffle_draw: "추첨 진행",
-  raffle_cancel: "추첨 취소",
-  raffle_delete: "추첨 삭제",
   stock_delist: "주식 상장폐지",
 };
 
@@ -527,7 +522,7 @@ function getLogCategory(action) {
     return "user";
   if (action.startsWith("notice_")) return "notice";
   if (
-    /^(roulette|horserace|lottery|stock|holdjak|slot|tournament|pvp|exchange|snack|bet|raffle)/.test(
+    /^(roulette|horserace|lottery|stock|holdjak|slot|exchange|snack|bet)/.test(
       action
     )
   )

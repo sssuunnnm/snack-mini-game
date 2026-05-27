@@ -12,13 +12,12 @@ Firebase Realtime Database 기반의 멀티플레이어 미니게임 모음 — 
 | 게임 | 통화 | 핵심 |
 |------|------|------|
 | 🎯 간식 베팅 | 🎳 볼 | 관리자가 결과 입력, 가장 많이 베팅한 간식이 분배 |
-| 🎲 홀짝 | 🪙 코인 | 50초 카운트다운, 어드민/랜덤 모드 선택 |
+| 🎲 홀짝 | 🪙 코인 | 50초 카운트다운, 결과는 항상 50:50 무작위 (관리자 조작 불가) |
 | 🎰 슬롯 | 🪙 코인 | 6심볼, 가중치/배율 관리자 조정 가능 |
 | 🃏 하이로우 | 🪙 코인 | 다음 카드 높음/낮음 예측, 연속 적중 시 배당 누적, 무승부 재예측, 언제든 캐시아웃 |
 | ♠️ 블랙잭 | 🪙 코인 | 21 근접 승부, 히트/스탠드/더블, 블랙잭 3:2, 딜러 S17 (미니멀: 스플릿·인슈어런스 없음) |
-| 🧸 인형뽑기 | 🪙 코인 | 3×3 도감 빙고, 조준해 인형 수집, 5연속 실패 시 확정(천장), 라인 완성+풀하우스 보너스 |
+| 🧸 인형뽑기 | 🪙 코인 | 3×3 도감 빙고, 조준해 인형 수집(성공률 45%, 확정 없음), 라인 완성+풀하우스 보너스 |
 | 🔵 플린코 | 🪙 코인 | 공을 떨어뜨려 핀에 튕기며 하강, 바닥 9슬롯 안착 배율로 정산, 가운데=저배율·양끝=대박 |
-| 🏆 토너먼트 | 🪙 코인 | 참가비→상금풀 싱글 엘리미네이션 가위바위보, 우승자(±준우승) 분배 |
 
 ### 🤖 자동 게임 (라운드 단위 동기화 애니메이션)
 | 게임 | 통화 | 핵심 |
@@ -37,7 +36,6 @@ Firebase Realtime Database 기반의 멀티플레이어 미니게임 모음 — 
 - 🔑 **초대코드 가입**: 신규 가입 시 관리자가 설정한 초대코드 검증
 - 🕒 **전역 운영 시간**: 모든 자동 게임(경마·복권·홀짝·베팅)이 공유하는 단일 운영 시간대 — 시작/마감을 한 곳에서 관리, 게임별로는 참여 여부와 라운드 주기만 설정
 - ⏱️ **자동 스케줄러**: 전역 운영 시간 안에서 게임별 주기마다 라운드 자동 오픈·마감
-- 🎁 **추첨 (raffle)**: 관리자가 상품/참가비/당첨자 수 설정 → 유저 응모 → 랜덤 추첨
 
 ---
 
@@ -59,18 +57,16 @@ Firebase Realtime Database 기반의 멀티플레이어 미니게임 모음 — 
 ├── slot.js               # 🎰 슬롯 + 잭팟 배너
 ├── hilo.js               # 🃏 하이로우 (개인 스트릭 카드 게임)
 ├── blackjack.js          # ♠️ 블랙잭 (21, 미니멀: 히트/스탠드/더블)
-├── claw.js               # 🧸 인형뽑기 (3×3 빙고 수집 + 천장)
+├── claw.js               # 🧸 인형뽑기 (3×3 빙고 수집)
 ├── plinko.js             # 🔵 플린코 (공 낙하 → 9슬롯 배율)
-├── tournament.js         # 🏆 토너먼트 (싱글 엘리미네이션 가위바위보)
 ├── roulette.js           # 🎡 룰렛
 ├── horserace.js          # 🐎 경마
 ├── lottery.js            # 🎟️ 복권
 ├── stockgame.js          # 📈 주식
-├── raffle.js             # 🎁 추첨 (당첨자 뽑기)
 ├── exchange.js           # 💱 환전소
 ├── rescue.js             # 🆘 구조 센터
 │
-├── admin.js              # 관리자: 간식/유저/홀짝/슬롯/환전/토너먼트 패널
+├── admin.js              # 관리자: 간식/유저/홀짝/슬롯/환전 패널
 ├── admin_v2.js           # 관리자 v2: 게임 토글/공지/관리자 로그/유저 ± 조정/초대코드
 ├── autoschedule.js       # 전역 운영시간 + 경마·복권·홀짝·베팅 자동 실행 스케줄러
 │
@@ -102,20 +98,19 @@ store/
     stockPositions: { [assetId]: {qty, avgPrice} },
     hilo: { active, bet, multiplier, current, suit, streak, lastOutcome }, # 하이로우 진행 상태
     blackjack: { active, phase, bet, doubled, player[], dealer[], lastOutcome, lastPayout }, # 블랙잭 진행 상태
-    clawBingo: { board[9], missStreak, claimedLines[8], fullClears, lastResult }, # 인형뽑기 빙고 보드
+    clawBingo: { board[9], claimedLines[8], fullClears, lastResult }, # 인형뽑기 빙고 보드
     fortuneCard, lastRescue, ...
   }
-  gameToggles: { snack, holdjak, slot, hilo, blackjack, claw, plinko, tournament, roulette, horserace, lottery, stock }
+  gameToggles: { snack, holdjak, slot, hilo, blackjack, claw, plinko, roulette, horserace, lottery, stock }
   plinko: { payouts: [9개 배율] }  # 관리자 조정 가능, 기본 [10,3,1.4,0.6,0.4,0.6,1.4,3,10]
   settings: {
     inviteCode,
     operatingHours: { enabled, startHour, startMin, endHour, endMin },  # 전역 운영 시간 (모든 자동 게임 공유)
     bettingSchedule: { enabled }                                        # 베팅 참여 토글 (윈도우는 operatingHours 사용)
   }
-  holdjak: { round, status, result, history, schedule: {enabled} }  # 운영 시간은 settings.operatingHours
+  holdjak: { round, open, result, openedAt, resolvedAt, multiplier, history, schedule: {enabled} }  # 결과 항상 50:50 무작위, 운영 시간은 settings.operatingHours
   slot: { payouts, probabilities }
   exchange: { startedAt, intervalMin, rates }
-  tournament: { status, entryCost, prizePool, runnerUpPct, participants, matches, championUid, runnerUpUid }
   roulette: { round, status, result, history }
   horserace: { round, status, horses, winner, history, schedule: {enabled, intervalMin} }  # 운영 시간은 settings.operatingHours
   lottery: { round, status, numbers, payouts, ticketPrice, history, schedule: {enabled, intervalMin} }
@@ -123,7 +118,6 @@ store/
   jackpot: { nick, coins, ts }
 
 notices/{noticeId}: { title, body, createdAt, createdBy, isActive }
-raffles/{raffleId}: { title, prize, entryCost, maxWinners, status, entries: {uid: {nick,ts}}, winners: [...] }
 adminLogs/{logId}: { action, detail, ts, admin }
 presence/{uid}: { nick, lastActive }
 logs/rescue/{ts}: { uid, nick, reward, mult, ts }
