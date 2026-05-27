@@ -353,15 +353,18 @@ async function tickHoldjakSchedule() {
   const s = hj.schedule;
   const autoOn = !!(s && s.enabled);
 
-  // (A) 결과 공개 후 다음 라운드 자동 전환 (수동/자동 모드 공통)
+  // 자동 운영 OFF면 스케줄러는 홀짝에 일절 관여하지 않는다 (관리자 수동 흐름).
+  // (이 가드가 아래 (A)보다 위에 있어야 함 — 그렇지 않으면 수동 모드에서도
+  //  결과 공개 8초 뒤 스케줄러가 멋대로 다음 라운드로 넘겨 관리자 진행을 방해함)
+  if (!autoOn) return;
+
+  // (A) 결과 공개 후 다음 라운드 자동 전환
   if (hj.result) {
     if (!hj.resolvedAt) return;      // 레거시 데이터(타임스탬프 없음) → 건너뜀
     if (Date.now() - hj.resolvedAt < HOLDJAK_NEXT_DELAY_MS) return;
     await advanceHoldjakRound(autoOn);
     return;
   }
-
-  if (!autoOn) return;               // 자동 운영 OFF → 관리자 수동 흐름
 
   // (B) 베팅 진행 중 → 라운드 시간 만료 시 자동 결과 공개.
   //     운영 시간대가 라운드 도중 끝나더라도 멈추지 않도록 윈도우와 무관하게 정산한다.
