@@ -16,7 +16,7 @@ Firebase Realtime Database 기반의 멀티플레이어 미니게임 모음 — 
 | 🎰 슬롯 | 🪙 코인 | 6심볼, 가중치/배율 관리자 조정 가능 |
 | 🃏 하이로우 | 🪙 코인 | 다음 카드 높음/낮음 예측, 연속 적중 시 배당 누적, 무승부 재예측, 언제든 캐시아웃 |
 | ♠️ 블랙잭 | 🪙 코인 | 21 근접 승부, 히트/스탠드/더블, 블랙잭 3:2, 딜러 S17 (미니멀: 스플릿·인슈어런스 없음) |
-| 🧸 인형뽑기 | 🪙 코인 | 3×3 도감 빙고, 조준해 인형 수집, 5연속 실패 시 확정(천장), 라인 완성+풀하우스 보너스 |
+| 🧸 인형뽑기 | 🪙 코인 | 3×3 도감 빙고, 조준해 인형 수집(성공률 45%, 확정 없음), 라인 완성+풀하우스 보너스 |
 | 🔵 플린코 | 🪙 코인 | 공을 떨어뜨려 핀에 튕기며 하강, 바닥 9슬롯 안착 배율로 정산, 가운데=저배율·양끝=대박 |
 | 🏆 토너먼트 | 🪙 코인 | 참가비→상금풀 싱글 엘리미네이션 가위바위보, 우승자(±준우승) 분배 |
 
@@ -59,7 +59,7 @@ Firebase Realtime Database 기반의 멀티플레이어 미니게임 모음 — 
 ├── slot.js               # 🎰 슬롯 + 잭팟 배너
 ├── hilo.js               # 🃏 하이로우 (개인 스트릭 카드 게임)
 ├── blackjack.js          # ♠️ 블랙잭 (21, 미니멀: 히트/스탠드/더블)
-├── claw.js               # 🧸 인형뽑기 (3×3 빙고 수집 + 천장)
+├── claw.js               # 🧸 인형뽑기 (3×3 빙고 수집)
 ├── plinko.js             # 🔵 플린코 (공 낙하 → 9슬롯 배율)
 ├── tournament.js         # 🏆 토너먼트 (싱글 엘리미네이션 가위바위보)
 ├── roulette.js           # 🎡 룰렛
@@ -102,7 +102,7 @@ store/
     stockPositions: { [assetId]: {qty, avgPrice} },
     hilo: { active, bet, multiplier, current, suit, streak, lastOutcome }, # 하이로우 진행 상태
     blackjack: { active, phase, bet, doubled, player[], dealer[], lastOutcome, lastPayout }, # 블랙잭 진행 상태
-    clawBingo: { board[9], missStreak, claimedLines[8], fullClears, lastResult }, # 인형뽑기 빙고 보드
+    clawBingo: { board[9], claimedLines[8], fullClears, lastResult }, # 인형뽑기 빙고 보드
     fortuneCard, lastRescue, ...
   }
   gameToggles: { snack, holdjak, slot, hilo, blackjack, claw, plinko, tournament, roulette, horserace, lottery, stock }
