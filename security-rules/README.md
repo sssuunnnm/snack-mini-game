@@ -72,7 +72,6 @@ admins/
 | `store/pvp` | 인증 사용자 | 인증 사용자 |
 | `store/jackpot` | 인증 사용자 | 인증 사용자 |
 | `notices/` | 인증 사용자 | 관리자만 |
-| `raffles/` | 인증 사용자 | 인증 사용자 ‡ |
 | `adminLogs/` | 관리자만 | 관리자만 |
 | `presence/{uid}` | 인증 사용자 | 본인 또는 관리자 |
 | `logs/rescue/` | 관리자만 (읽기) | 인증 사용자 |
@@ -83,7 +82,7 @@ admins/
 
 > ¶ **자동 스케줄러**: `autoschedule.js`가 `store/horserace/schedule`, `store/lottery/schedule`에 시간대/주기 설정을 저장합니다. 부모 노드(`horserace`/`lottery`)가 인증 사용자 write이므로 일반 유저도 이론상 변경 가능하지만, UI에서는 관리자 페이지에서만 노출됩니다. 강제 차단이 필요하면 해당 sub-key에 별도 `.write` rule을 추가하세요.
 
-> ‡ **자동 게임 라운드 / 추첨**: 룰렛/경마/복권의 `status: spinning|racing|drawn → done` 전환 트랜잭션은 관리자가 아닌 첫 번째 유저 클라이언트가 commit하도록 설계되어 있어 인증 사용자 누구나 쓸 수 있어야 합니다. `raffles/`도 유저가 직접 `entries/$uid`에 자신을 등록(응모)해야 하므로 같은 정책을 사용합니다. 라운드 생성/마감/스핀/추첨 진행은 관리자만 가능하지만 RTDB rules로 키 단위 권한 구분이 까다로워 노드 전체를 인증 사용자에게 허용했습니다. (관리자만 호출하는 admin 액션은 클라이언트 코드 차원에서 제한됨)
+> ‡ **자동 게임 라운드**: 룰렛/경마/복권의 `status: spinning|racing|drawn → done` 전환 트랜잭션은 관리자가 아닌 첫 번째 유저 클라이언트가 commit하도록 설계되어 있어 인증 사용자 누구나 쓸 수 있어야 합니다. 라운드 생성/마감/스핀/추첨 진행은 관리자만 가능하지만 RTDB rules로 키 단위 권한 구분이 까다로워 노드 전체를 인증 사용자에게 허용했습니다. (관리자만 호출하는 admin 액션은 클라이언트 코드 차원에서 제한됨)
 
 ### 명세 차이점
 

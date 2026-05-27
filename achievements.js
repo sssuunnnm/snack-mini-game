@@ -47,7 +47,7 @@ const ACHIEVEMENTS = [
   },
 ];
 
-const _ACH_GAME_KEYS = ['holdjak', 'slot', 'lottery', 'roulette', 'horserace', 'stock', 'tournament'];
+const _ACH_GAME_KEYS = ['holdjak', 'slot', 'lottery', 'roulette', 'horserace', 'stock'];
 
 // 홀짝 스트릭 중복처리 방지 (세션 로컬)
 let _hjLastProcessedRound = 0;

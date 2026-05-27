@@ -6,6 +6,13 @@
 
 ---
 
+## 🗑️ 기능 제거
+
+### 🏆 토너먼트 · 🎁 추첨 제거
+- 두 기능 모두 자동 운영이 없어 관리자가 매번 수동으로 굴려야 했고 사실상 방치 상태라 완전히 제거했다.
+- 삭제: `tournament.js`, `raffle.js`.
+- 정리: `index.html`(페이지·전체 네비 버튼·관리자 패널·스크립트 include), `ui.js`(탭 라우팅·토글 매핑), `store.js`(기본 상태·동기화·렌더 분기), `admin.js`·`admin_v2.js`(패널 호출·토글 메타·로그 라벨/카테고리), `achievements.js`(게임 키), 보안 규칙(`store/tournament`, `raffles/`)과 관련 문서(README·security-rules README).
+
 ## 🐛 버그 수정
 
 ### 🧸 인형뽑기 — 확정(천장) 시스템 제거

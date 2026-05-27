@@ -18,7 +18,6 @@ const TAB_TO_GAME_KEY = {
   blackjack: "blackjack",
   claw: "claw",
   plinko: "plinko",
-  tournament: "tournament",
   roulette: "roulette",
   horserace: "horserace",
   lottery: "lottery",
@@ -85,11 +84,6 @@ function showTab(tab) {
     showPage("plinko");
     renderPlinko();
 
-  } else if (tab === "tournament") {
-    showPage("tournament");
-    renderTournament();
-    checkTournamentTurn();
-
   } else if (tab === "my") {
     showPage("my");
     renderMy();
@@ -117,10 +111,6 @@ function showTab(tab) {
   } else if (tab === "stock") {
     showPage("stock");
     renderStock();
-
-  } else if (tab === "raffle") {
-    showPage("raffle");
-    if (typeof renderRaffle === "function") renderRaffle();
 
   } else if (tab === "achievements") {
     showPage("achievements");
