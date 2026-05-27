@@ -128,10 +128,11 @@ async function dropPlinko() {
       // 서버 검증된 dropCount를 엔트로피로 사용 — 클라이언트 예측 불가
       const path = []; // 각 행에서 R(true)/L(false)
       let rights = 0;
+      const dropSeed = `${currentUser}:${dropCount}:${Date.now()}`;
       for (let r = 0; r < PLINKO_ROWS; r++) {
-        const roll = plinkoHash(
-          `${currentUser}:${dropCount}:${Date.now()}:${r}`
-        );
+        // 행 인덱스를 시드 앞에 둬야 FNV avalanche로 각 행이 독립적으로 결정됨.
+        // 뒤에 두면 행마다 해시값이 거의 같아져 항상 양끝(×10)으로만 떨어짐.
+        const roll = plinkoHash(`${r}:${dropSeed}`);
         const goRight = roll >= 0.5;
         path.push(goRight);
         if (goRight) rights++;
