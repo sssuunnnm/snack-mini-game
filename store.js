@@ -26,7 +26,6 @@ let store = {
     round: 1,
     open: false,
     result: null,
-    pendingResult: null,
     openedAt: null,
     history: [],
     schedule: {
@@ -168,7 +167,6 @@ function startSync() {
       round: 1,
       open: false,
       result: null,
-      pendingResult: null,
       openedAt: null,
       history: [],
     };
@@ -448,7 +446,6 @@ function useFallback() {
         round: 1,
         open: false,
         result: null,
-        pendingResult: null,
         openedAt: null,
         history: [],
       },

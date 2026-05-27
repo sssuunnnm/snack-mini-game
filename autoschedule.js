@@ -341,7 +341,7 @@ async function autoDrawLottery(round) {
 // ─── 홀짝: 라운드 단위 자동 운영 ───
 //  자동 운영이 켜져 있으면 운영 시간대 안에서 라운드가 스스로
 //  오픈 → (HJ_DURATION 경과) 결과 자동 공개 → 다음 라운드 전환을 반복합니다.
-//  결과는 oddProb 기반 랜덤으로 결정되며, 페이지 미방문 상태여도
+//  결과는 항상 50/50 무작위로 결정되며, 페이지 미방문 상태여도
 //  스케줄러가 결과를 정산하므로 라운드가 멈추지 않습니다.
 function holdjakRoundMs() {
   return (typeof HJ_DURATION !== "undefined" ? HJ_DURATION : 50) * 1000;
@@ -368,9 +368,7 @@ async function tickHoldjakSchedule() {
   if (hj.open) {
     if (!hj.openedAt) return;
     if (Date.now() - hj.openedAt < holdjakRoundMs()) return;
-    const oddProb = Math.max(0, Math.min(100, parseInt(hj.oddProb ?? 50)));
-    const result =
-      hj.pendingResult || (Math.random() * 100 < oddProb ? "odd" : "even");
+    const result = Math.random() < 0.5 ? "odd" : "even";
     if (typeof hjSetResult === "function") await hjSetResult(result);
     return;
   }
@@ -388,15 +386,11 @@ async function advanceHoldjakRound(autoOn) {
     if (!data.resolvedAt) return;
     if (Date.now() - data.resolvedAt < HOLDJAK_NEXT_DELAY_MS) return;
 
-    // 수동 랜덤 모드는 기존처럼 즉시 재오픈을 유지한다.
-    const isRandom = (data.mode || "admin") === "random";
-
     data.round = (data.round || 1) + 1;
     data.result = null;
     data.resolvedAt = null;
-    data.pendingResult = null;
 
-    if (reopen || isRandom) {
+    if (reopen) {
       data.open = true;
       data.openedAt = Date.now();
     } else {
@@ -422,7 +416,6 @@ async function autoOpenHoldjak() {
 
     data.open = true;
     data.result = null;
-    data.pendingResult = null;
     data.openedAt = Date.now();
     return data;
   });

@@ -45,17 +45,11 @@ function startCountdown() {
       hjCountdownTimer = null;
       hjCountdownRunning = false;
 
-      // 카운트다운 종료 시 결과 자동 처리 (트랜잭션으로 중복 정산 방지)
+      // 카운트다운 종료 시 결과 자동 처리 (트랜잭션으로 중복 정산 방지).
+      // 결과는 항상 50/50 무작위 — 관리자가 조작할 수 없다.
       if (hj.open && !hj.result) {
-        const isRandom = hj.mode === "random";
-        const autoOn = !!hj.schedule?.enabled;
-        if (isRandom || autoOn) {
-          const oddProb = Math.max(0, Math.min(100, parseInt(hj.oddProb ?? 50)));
-          const result = Math.random() * 100 < oddProb ? "odd" : "even";
-          hjSetResult(result);
-        } else if (hj.pendingResult) {
-          hjSetResult(hj.pendingResult);
-        }
+        const result = Math.random() < 0.5 ? "odd" : "even";
+        hjSetResult(result);
       }
     }
   }, 500);
@@ -326,19 +320,8 @@ function hjToggleHistory() {
 }
 
 // ---- 관리자 홀짝 ----
-let hjPreSelected = null;
-
 function renderAdminHoldjak() {
   renderAdmin();
-}
-
-function hjPreSelect(result) {
-  hjPreSelected = result;
-  document.getElementById("hj-pre-odd").style.outline =
-    result === "odd" ? "2px solid #ff6b35" : "none";
-  document.getElementById("hj-pre-even").style.outline =
-    result === "even" ? "2px solid #ffd166" : "none";
-  toast(`${result === "odd" ? "🔥 홀" : "⚡ 짝"} 선택됨 (비공개)`, "success");
 }
 
 function renderAdminHJSection() {
@@ -346,9 +329,6 @@ function renderAdminHJSection() {
   const round = hj.round || 1;
   const isOpen = hj.open;
   const hasResult = !!hj.result;
-  const mode = hj.mode || "admin";
-  const isRandom = mode === "random";
-  const oddProb = Math.max(0, Math.min(100, parseInt(hj.oddProb ?? 50)));
   const autoOn = !!hj.schedule?.enabled;
   const inAutoWindow =
     autoOn && typeof isOperatingNow === "function" && isOperatingNow();
@@ -399,40 +379,18 @@ function renderAdminHJSection() {
         ${inAutoWindow ? "🔄 자동 운영 중 (라운드 자동 진행)" : "⏸ 자동 운영 ON · 운영 시간 외"}
       </div>
       <div style="font-size:0.72rem;color:var(--text-muted);margin-top:0.2rem">
-        운영 시간대 안에서 ${(typeof HJ_DURATION !== "undefined" ? HJ_DURATION : 50)}초 베팅 → 자동 결과 공개(홀 ${oddProb}%) → 다음 라운드를 반복합니다.
+        운영 시간대 안에서 ${(typeof HJ_DURATION !== "undefined" ? HJ_DURATION : 50)}초 베팅 → 자동 결과 공개(홀/짝 50:50) → 다음 라운드를 반복합니다.
         아래 수동 조작은 자동 운영을 끈 경우에만 사용하세요.
       </div>
     </div>` : ""}
 
-    <!-- 모드 선택 (R4) -->
-    <div style="margin-bottom:1rem">
-      <div style="font-size:0.72rem;color:var(--text-muted);font-weight:800;margin-bottom:0.4rem;text-transform:uppercase;letter-spacing:0.05em">
-        결과 결정 방식
+    <!-- 결과 결정 방식 안내 (조작 불가, 항상 무작위) -->
+    <div style="margin-bottom:1rem;padding:0.6rem 0.75rem;background:rgba(255,209,102,0.08);
+      border:1px solid rgba(255,209,102,0.2);border-radius:10px">
+      <div style="font-size:0.8rem;color:#ffd166;font-weight:800">🎲 결과는 항상 무작위 (홀/짝 50:50)</div>
+      <div style="font-size:0.72rem;color:var(--text-muted);margin-top:0.2rem">
+        베팅 마감 시점에 자동으로 결정됩니다. 관리자가 결과를 조작할 수 없습니다.
       </div>
-      <div style="display:flex;gap:0.5rem">
-        <button onclick="adminSetHJMode('admin')"
-          style="flex:1;padding:0.5rem;border-radius:8px;border:2px solid ${mode === "admin" ? "var(--accent3)" : "var(--border)"};
-            background:${mode === "admin" ? "rgba(6,214,160,0.15)" : "var(--surface2)"};
-            color:${mode === "admin" ? "var(--accent3)" : "var(--text-muted)"};font-size:0.82rem;font-weight:800;cursor:pointer">
-          🎛 어드민 결정
-        </button>
-        <button onclick="adminSetHJMode('random')"
-          style="flex:1;padding:0.5rem;border-radius:8px;border:2px solid ${isRandom ? "#ffd166" : "var(--border)"};
-            background:${isRandom ? "rgba(255,209,102,0.15)" : "var(--surface2)"};
-            color:${isRandom ? "#ffd166" : "var(--text-muted)"};font-size:0.82rem;font-weight:800;cursor:pointer">
-          🎲 랜덤
-        </button>
-      </div>
-      ${isRandom ? `
-      <div style="display:flex;align-items:center;gap:0.5rem;margin-top:0.5rem;
-        padding:0.5rem 0.75rem;background:var(--surface2);border-radius:8px">
-        <span style="font-size:0.78rem;color:var(--text-muted);flex:1">홀 확률</span>
-        <input type="number" value="${oddProb}" min="0" max="100" step="1"
-          style="width:60px;padding:0.3rem 0.4rem;background:var(--surface);border:1px solid var(--border);
-            border-radius:6px;color:var(--text);font-size:0.9rem;text-align:center;outline:none"
-          onchange="adminSetHJOddProb(this.value)">
-        <span style="font-size:0.78rem;color:var(--text-muted)">% (짝 ${100 - oddProb}%)</span>
-      </div>` : ""}
     </div>
 
     <!-- 배율 설정 -->
@@ -446,41 +404,10 @@ function renderAdminHJSection() {
       <span style="font-size:0.78rem;color:var(--text-muted)">배</span>
     </div>
 
-    <!-- STEP 1: 결과 선택 (어드민 모드만) -->
-    ${!isRandom ? `
-    <div style="margin-bottom:1rem;opacity:${isOpen ? "0.5" : "1"}">
-      <div style="font-size:0.72rem;color:var(--text-muted);font-weight:800;margin-bottom:0.4rem;text-transform:uppercase;letter-spacing:0.05em">
-        ${isOpen ? "✓ 결과 선택됨" : "① 결과 선택 (비공개)"}
-      </div>
-      <div style="display:flex;gap:0.5rem">
-        <button id="hj-pre-odd" onclick="hjPreSelect('odd')"
-          style="flex:1;padding:0.7rem;border-radius:10px;border:2px solid rgba(255,107,53,${hjPreSelected === "odd" ? "0.8" : "0.3"});
-            background:rgba(255,107,53,${hjPreSelected === "odd" ? "0.2" : "0.08"});
-            color:#ff6b35;font-size:1rem;font-weight:800;cursor:pointer;
-            outline:${hjPreSelected === "odd" ? "2px solid #ff6b35" : "none"};outline-offset:2px">
-          🔥 홀
-        </button>
-        <button id="hj-pre-even" onclick="hjPreSelect('even')"
-          style="flex:1;padding:0.7rem;border-radius:10px;border:2px solid rgba(255,209,102,${hjPreSelected === "even" ? "0.8" : "0.3"});
-            background:rgba(255,209,102,${hjPreSelected === "even" ? "0.2" : "0.08"});
-            color:#ffd166;font-size:1rem;font-weight:800;cursor:pointer;
-            outline:${hjPreSelected === "even" ? "2px solid #ffd166" : "none"};outline-offset:2px">
-          ⚡ 짝
-        </button>
-      </div>
-    </div>` : `
-    <div style="margin-bottom:1rem;padding:0.6rem 0.75rem;background:rgba(255,209,102,0.08);
-      border:1px solid rgba(255,209,102,0.2);border-radius:10px">
-      <div style="font-size:0.8rem;color:#ffd166;font-weight:800">🎲 랜덤 모드</div>
-      <div style="font-size:0.72rem;color:var(--text-muted);margin-top:0.2rem">
-        카운트다운 종료 시 자동으로 결과가 결정됩니다. (홀 ${oddProb}% / 짝 ${100 - oddProb}%)
-      </div>
-    </div>`}
-
-    <!-- STEP 2: 베팅 오픈/마감 -->
+    <!-- STEP 1: 베팅 오픈/마감 -->
     <div style="margin-bottom:1rem">
       <div style="font-size:0.72rem;color:var(--text-muted);font-weight:800;margin-bottom:0.4rem;text-transform:uppercase;letter-spacing:0.05em">
-        ${isRandom ? "① 베팅 오픈" : "② 베팅 오픈"}
+        ① 베팅 오픈
       </div>
       <button onclick="hjToggleOpen()"
         style="width:100%;padding:0.75rem;border-radius:10px;border:none;font-size:1rem;font-weight:800;cursor:pointer;
@@ -503,7 +430,7 @@ function renderAdminHJSection() {
     </div>
     ${rows ? `<div style="max-height:160px;overflow-y:auto;margin-bottom:0.75rem">${rows}</div>` : ""}
 
-    <!-- STEP 3: 다음 라운드 -->
+    <!-- STEP 2: 다음 라운드 -->
     <div style="border-top:1px solid var(--border);padding-top:0.75rem;margin-top:0.25rem">
       <button onclick="hjNextRound()"
         style="width:100%;padding:0.65rem;border-radius:10px;border:1px solid var(--border);
@@ -541,25 +468,19 @@ async function hjSaveMultiplier(val) {
 
 async function hjToggleOpen() {
   if (!store.holdjak.open) {
-    const isRandom = (store.holdjak.mode || "admin") === "random";
-    if (!isRandom && !hjPreSelected) {
-      toast("먼저 결과(홀/짝)를 선택해주세요!", "error");
-      return;
-    }
     try {
       await window._update(dbRef("store/holdjak"), {
         open: true,
         result: null,
-        pendingResult: isRandom ? null : hjPreSelected,
         openedAt: Date.now(),
       });
-      toast("베팅 오픈! 50초 카운트다운 시작", "success");
+      toast(`베팅 오픈! ${HJ_DURATION}초 카운트다운 시작`, "success");
     } catch (err) {
       toast("오픈 실패: " + (err.message || ""), "error");
     }
   } else {
-    // 베팅 마감 = 즉시 결과 공개 + 정산.
-    // (결과 공개 경로가 50초 카운트다운뿐이라, 결과 없이 닫기만 하면
+    // 베팅 마감 = 즉시 무작위 결과 공개 + 정산.
+    // (결과 공개 경로가 카운트다운뿐이라, 결과 없이 닫기만 하면
     //  hjNextRound(result 필요)·자동 진행(resolvedAt 필요)이 모두 막혀
     //  라운드가 영구히 멈추는 dead-state가 발생했었음)
     const hj = store.holdjak;
@@ -567,12 +488,7 @@ async function hjToggleOpen() {
       renderAdminHJSection();
       return;
     }
-    const isRandom = (hj.mode || "admin") === "random";
-    let result = hj.pendingResult;
-    if (isRandom || !result) {
-      const oddProb = Math.max(0, Math.min(100, parseInt(hj.oddProb ?? 50)));
-      result = Math.random() * 100 < oddProb ? "odd" : "even";
-    }
+    const result = Math.random() < 0.5 ? "odd" : "even";
     await hjSetResult(result);
   }
   renderAdminHJSection();
@@ -596,8 +512,6 @@ async function hjSetResult(result) {
     !isNaN(mult) && mult > 0
       ? Math.round(mult * 1000) / 1000
       : 2;
-
-  hjPreSelected = null;
 
   // ============================
   // 1. holdjak result 확정 (transaction)
@@ -629,7 +543,6 @@ async function hjSetResult(result) {
         hjData.result = result;
         hjData.open = false;
         hjData.openedAt = null;
-        hjData.pendingResult = null;
         hjData.resolvedAt = Date.now(); // 결과 공개 시각 (자동 다음 라운드 진행 기준)
         hjData.history = hist;
 
@@ -738,9 +651,7 @@ async function hjNextRound() {
       result: null,
       open: false,
       openedAt: null,
-      pendingResult: null,
     });
-    hjPreSelected = null;
     toast(`라운드 ${nextRound} 시작!`, "success");
   } catch (err) {
     toast("라운드 전환 실패", "error");
@@ -748,25 +659,3 @@ async function hjNextRound() {
   renderAdminHJSection();
 }
 
-async function adminSetHJMode(mode) {
-  if (mode !== "admin" && mode !== "random") return;
-  try {
-    await window._update(dbRef("store/holdjak"), { mode });
-    toast(mode === "random" ? "🎲 랜덤 모드로 설정됨" : "🎛 어드민 결정 모드로 설정됨", "success");
-  } catch (err) {
-    toast("모드 설정 실패", "error");
-  }
-  renderAdminHJSection();
-}
-
-async function adminSetHJOddProb(val) {
-  const n = Math.max(0, Math.min(100, Math.round(parseFloat(val))));
-  if (isNaN(n)) return;
-  try {
-    await window._update(dbRef("store/holdjak"), { oddProb: n });
-    toast(`홀 확률 ${n}% / 짝 ${100 - n}% 저장`, "success");
-  } catch (err) {
-    toast("저장 실패", "error");
-  }
-  renderAdminHJSection();
-}

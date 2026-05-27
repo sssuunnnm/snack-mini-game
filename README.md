@@ -12,7 +12,7 @@ Firebase Realtime Database 기반의 멀티플레이어 미니게임 모음 — 
 | 게임 | 통화 | 핵심 |
 |------|------|------|
 | 🎯 간식 베팅 | 🎳 볼 | 관리자가 결과 입력, 가장 많이 베팅한 간식이 분배 |
-| 🎲 홀짝 | 🪙 코인 | 50초 카운트다운, 어드민/랜덤 모드 선택 |
+| 🎲 홀짝 | 🪙 코인 | 50초 카운트다운, 결과는 항상 50:50 무작위 (관리자 조작 불가) |
 | 🎰 슬롯 | 🪙 코인 | 6심볼, 가중치/배율 관리자 조정 가능 |
 | 🃏 하이로우 | 🪙 코인 | 다음 카드 높음/낮음 예측, 연속 적중 시 배당 누적, 무승부 재예측, 언제든 캐시아웃 |
 | ♠️ 블랙잭 | 🪙 코인 | 21 근접 승부, 히트/스탠드/더블, 블랙잭 3:2, 딜러 S17 (미니멀: 스플릿·인슈어런스 없음) |
@@ -112,7 +112,7 @@ store/
     operatingHours: { enabled, startHour, startMin, endHour, endMin },  # 전역 운영 시간 (모든 자동 게임 공유)
     bettingSchedule: { enabled }                                        # 베팅 참여 토글 (윈도우는 operatingHours 사용)
   }
-  holdjak: { round, status, result, history, schedule: {enabled} }  # 운영 시간은 settings.operatingHours
+  holdjak: { round, open, result, openedAt, resolvedAt, multiplier, history, schedule: {enabled} }  # 결과 항상 50:50 무작위, 운영 시간은 settings.operatingHours
   slot: { payouts, probabilities }
   exchange: { startedAt, intervalMin, rates }
   tournament: { status, entryCost, prizePool, runnerUpPct, participants, matches, championUid, runnerUpUid }
