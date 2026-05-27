@@ -24,22 +24,10 @@ const TAB_TO_GAME_KEY = {
   stock: "stock",
 };
 
-// 잠긴 게임은 사용자 네비게이션 바에서 자동으로 숨김 (관리자는 항상 표시)
+// 잠긴 게임은 허브 카드에서 비활성화 표시 (관리자는 항상 활성)
 function applyGameToggleVisibility() {
-  if (typeof isGameOn !== "function") return;
-  const isAdminSession = !currentUser;
-  document.querySelectorAll(".nav-btn").forEach((btn) => {
-    const onclick = btn.getAttribute("onclick") || "";
-    const m = onclick.match(/showTab\(['"](\w+)['"]\)/);
-    if (!m) return;
-    const tab = m[1];
-    const gameKey = TAB_TO_GAME_KEY[tab];
-    if (!gameKey || isAdminSession) {
-      btn.style.display = "";
-      return;
-    }
-    btn.style.display = isGameOn(gameKey) ? "" : "none";
-  });
+  const hubGrid = document.getElementById("hub-grid");
+  if (hubGrid && hubGrid.children.length) renderHub();
 }
 
 function showTab(tab) {
@@ -111,6 +99,10 @@ function showTab(tab) {
   } else if (tab === "stock") {
     showPage("stock");
     renderStock();
+
+  } else if (tab === "hub") {
+    showPage("hub");
+    renderHub();
 
   } else if (tab === "achievements") {
     showPage("achievements");
